@@ -1,0 +1,250 @@
+.login {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 0 28rpx 56rpx;
+}
+
+.mode-patient {
+  background: linear-gradient(180deg, #0b4f4a 0%, #0f766e 32%, #f4f7fa 64%);
+}
+
+.mode-doctor {
+  background: linear-gradient(180deg, #0d253d 0%, #163b5c 32%, #f4f7fa 64%);
+}
+
+.brand {
+  padding: 44rpx 8rpx 38rpx;
+  color: #ffffff;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 18rpx;
+}
+
+.logo {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1rpx solid rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-ico {
+  width: 40rpx;
+  height: 40rpx;
+}
+
+.brand-kicker {
+  font-size: 23rpx;
+  font-weight: 600;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.title {
+  font-size: 46rpx;
+  font-weight: 700;
+  letter-spacing: -0.8rpx;
+  line-height: 1.2;
+}
+
+.sub {
+  font-size: 25rpx;
+  color: rgba(255, 255, 255, 0.84);
+  margin-top: 8rpx;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 28rpx;
+  padding: 32rpx 28rpx;
+  box-shadow: 0 16rpx 44rpx rgba(13, 37, 61, 0.08);
+}
+
+.role-tabs {
+  display: flex;
+  gap: 14rpx;
+  margin-bottom: 28rpx;
+}
+
+.role-tab {
+  flex: 1;
+  min-width: 0;
+  border-radius: 20rpx;
+  padding: 20rpx 18rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e3e8ee;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  transition: transform 0.12s ease;
+}
+
+.role-tab:active {
+  transform: scale(0.98);
+}
+
+.role-ico-box {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 16rpx;
+  background: #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.role-tab.on-patient {
+  background: #f0fdfa;
+  border-color: #0f766e;
+  color: #0f766e;
+}
+
+.role-tab.on-patient .role-ico-box {
+  background: #ccfbf1;
+}
+
+.role-tab.on-doctor {
+  background: #f0f5fa;
+  border-color: #0d253d;
+  color: #0d253d;
+}
+
+.role-tab.on-doctor .role-ico-box {
+  background: #dbeafe;
+}
+
+.role-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.role-tab-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.role-tab-sub {
+  font-size: 20rpx;
+  color: #64748d;
+  margin-top: 4rpx;
+}
+
+.persona-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  font-size: 24rpx;
+  color: #273951;
+}
+
+.persona-name {
+  font-weight: 600;
+}
+
+.persona.on-patient {
+  background: #e6f7f5;
+  border-color: #14b8a6;
+  color: #0f766e;
+}
+
+.persona.on-doctor {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #0d253d;
+}
+
+.persona-tag {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.persona-desc {
+  margin-top: 14rpx;
+  font-size: 23rpx;
+  color: #273951;
+  background: #f6f9fc;
+  border-left: 6rpx solid #0f766e;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  line-height: 1.45;
+}
+
+.mode-doctor .persona-desc {
+  border-left-color: #1d4ed8;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1rpx solid #cbd5e1;
+  border-radius: 16rpx;
+  padding: 0 22rpx;
+  height: 88rpx;
+}
+
+.input-clean {
+  flex: 1;
+  height: 88rpx;
+  font-size: 28rpx;
+  color: #0d253d;
+}
+
+.clear-btn {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+}
+
+.footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 26rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #edf2f7;
+  font-size: 22rpx;
+}
+
+.hint-txt {
+  color: #64748d;
+}
+
+.reset-link {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.mode-doctor .reset-link {
+  color: #1d4ed8;
+}

@@ -1,0 +1,243 @@
+<view class="page theme-patient {{data && data.top && data.top.elder ? 'elder' : ''}}">
+  <block wx:if="{{data}}">
+    <!-- 顶部栏 -->
+    <view class="top-strip">
+      <view class="grow">
+        <view class="name">{{data.top.patient ? data.top.patient.name : data.top.sessionUser}} · 健康记录</view>
+        <view class="top-strip-sub" wx:if="{{data.top.patient}}">回答者 {{data.top.patient.answerer}} · 按实际测量与检查日期排列</view>
+      </view>
+      <view wx:if="{{data.top.hasPatient}}" class="btn btn-primary" style="padding:12rpx 24rpx;font-size:24rpx" bindtap="goAdd">+ 提交</view>
+    </view>
+
+    <view wx:if="{{data.empty}}" class="card empty">尚未建立患者档案</view>
+
+    <block wx:else>
+      <view class="seg">
+        <view class="seg-item {{tab === item ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickTab">
+          {{item}}
+        </view>
+      </view>
+
+      <!-- 1. 血压 Tab -->
+      <block wx:if="{{tab === '血压'}}">
+        <view class="card" wx:if="{{chartBars.length}}">
+          <view class="sec">
+            <view class="sec-title">近期日均血压趋势（mmHg）</view>
+            <view class="meta tnum" style="margin-top:0" wx:if="{{data.targets}}">目标 {{data.targets.home}} · 下限 {{data.targets.lowerS}}</view>
+          </view>
+          <view class="chart">
+            <view class="col" wx:for="{{chartBars}}" wx:key="label">
+              <block wx:if="{{item.sbp}}">
+                <view class="bar sbp" style="height:{{item.sPct}}%"></view>
+                <view class="bar dbp" style="height:{{item.dPct}}%"></view>
+              </block>
+              <view wx:elif="{{item.isMissing}}" style="width:12rpx;height:12rpx;border-radius:50%;background:#f59e0b"></view>
+            </view>
+          </view>
+          <view class="chart-lab tnum">
+            <text wx:for="{{chartBars}}" wx:key="label">{{index % 2 === 0 ? item.label : ''}}</text>
+          </view>
+          <view class="meta" style="margin-top:10rpx">
+            深青柱=收缩压，浅青柱=舒张压{{missingDaysCount ? ' · 橙点=计划缺测日（' + missingDaysCount + '天）' : ''}}
+          </view>
+        </view>
+
+        <!-- 监测块有效性汇总卡 -->
+        <view class="card" wx:if="{{data.blockCard}}">
+          <view class="sec">
+            <view class="sec-title">监测块统计 · {{data.blockCard.node}}</view>
+            <text class="chip {{data.blockCard.chip}}">{{data.blockCard.status}}</text>
+          </view>
+          <view class="meta tnum" style="margin-bottom:14rpx">窗口 {{data.blockCard.ws}} 至 {{data.blockCard.we}} · 合格标准：≥3天且≥12次常规读数</view>
+          <view class="lab-grid">
+            <view class="lab-card"><view class="meta" style="margin-top:0">测量天数</view><view class="name tnum" style="margin-top:6rpx">{{data.blockCard.days}} / 7 天</view></view>
+            <view class="lab-card"><view class="meta" style="margin-top:0">有效次数</view><view class="name tnum" style="margin-top:6rpx">{{data.blockCard.count}} / 28 次</view></view>
+            <view class="lab-card"><view class="meta" style="margin-top:0">早均值 / 晚均值</view><view class="name tnum" style="margin-top:6rpx">{{data.blockCard.morning}} · {{data.blockCard.evening}}</view></view>
+            <view class="lab-card"><view class="meta" style="margin-top:0">总体均值</view><view class="name tnum" style="margin-top:6rpx">{{data.blockCard.total}} mmHg</view></view>
+          </view>
+        </view>
+
+        <!-- 按日期查看明细 -->
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">按日期查看原始记录</view>
+            <view class="pill-btn active" data-cat="bp" bindtap="goMeasureCat">+ 记血压</view>
+          </view>
+          <view wx:if="{{!data.bpDays.length}}" class="empty">暂无家庭血压记录</view>
+          <view class="person" wx:for="{{data.bpDays}}" wx:key="date" data-date="{{item.date}}" bindtap="openDayDetail">
+            <view class="grow">
+              <view class="name tnum">{{item.date}} <text class="chip" wx:if="{{item.teachingOnly}}">教学数据</text></view>
+              <view class="meta tnum">共 {{item.count}} 次测量</view>
+            </view>
+            <view style="text-align:right">
+              <view class="name tnum" style="color:#0f766e">均值 {{item.mean}}</view>
+              <view class="link">原始读数 ›</view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 2. 血糖/体重 Tab -->
+      <block wx:elif="{{tab === '血糖/体重'}}">
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">血糖记录</view>
+            <view class="pill-btn active" data-cat="glucose" bindtap="goMeasureCat">+ 记血糖</view>
+          </view>
+          <view wx:if="{{!data.glucose.length}}" class="empty">暂无血糖记录</view>
+          <view class="task" wx:for="{{data.glucose}}" wx:key="id">
+            <view class="between">
+              <view class="name tnum">{{item.hi ? 'HI（超上限）' : item.value + ' ' + item.unit}} · {{item.point}}</view>
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : item.verify === '有冲突' ? 'chip-red' : 'chip-amber'}}">{{item.verify}}</text>
+            </view>
+            <view class="meta tnum">{{item.date}} {{item.time}} · {{item.src}} · 回答者 {{item.answerer}}</view>
+            <view class="meta tnum" style="color:#0f766e" wx:if="{{item.adopted}}">医生核对采用值：{{item.adopted}}</view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">体重记录</view>
+            <view class="pill-btn active" data-cat="weight" bindtap="goMeasureCat">+ 记体重</view>
+          </view>
+          <view wx:if="{{!data.weight.length}}" class="empty">暂无体重记录</view>
+          <view class="task" wx:for="{{data.weight}}" wx:key="id">
+            <view class="between">
+              <view class="name tnum">{{item.value}} kg <text class="meta" wx:if="{{item.rawUnit === '斤'}}">（原值 {{item.rawValue}} 斤）</text></view>
+              <text class="meta tnum">{{item.date}} · {{item.src}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 3. 检验报告 Tab -->
+      <block wx:elif="{{tab === '检验报告'}}">
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">检验结果</view>
+            <view class="pill-btn active" data-cat="report" bindtap="goMeasureCat">+ 上传报告</view>
+          </view>
+          <view wx:if="{{!data.labs.length}}" class="empty">暂无检验结果</view>
+          <view class="lab-grid" wx:else>
+            <view class="lab-card" wx:for="{{data.labs}}" wx:key="id">
+              <view class="between">
+                <text class="meta" style="margin-top:0">{{item.item}}</text>
+                <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+              </view>
+              <view class="name tnum" style="margin-top:6rpx">{{item.value}} <text class="meta">{{item.unit}}</text></view>
+              <view class="meta tnum">采样 {{item.sampleDate}} · 参考 {{item.ref || '-'}}</view>
+            </view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec-title" style="margin-bottom:12rpx">已上传报告单</view>
+          <view wx:if="{{!data.reports.length}}" class="empty">暂无报告</view>
+          <view class="task" wx:for="{{data.reports}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.title}}</view>
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+            </view>
+            <view class="meta tnum">采样 {{item.sampleDate}} · 上传 {{item.uploadDate}} · 项目：{{item.items}}</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 4. 用药 Tab -->
+      <block wx:elif="{{tab === '用药'}}">
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">医生计划用药</view>
+            <view class="link" bindtap="goPlan">完整计划 ›</view>
+          </view>
+          <view wx:if="{{!data.planMeds.length}}" class="empty">尚无生效方案</view>
+          <view class="task" wx:for="{{data.planMeds}}" wx:key="name">
+            <view class="between">
+              <view class="name" style="{{item.change === '停用' ? 'text-decoration:line-through;color:#94a3b8' : ''}}">{{item.name}}</view>
+              <text class="chip {{item.change === '新增' ? 'chip-green' : item.change === '停用' ? 'chip-gray' : item.change ? 'chip-amber' : 'chip-teal'}}">{{item.change || '维持'}}</text>
+            </view>
+            <view class="muted">{{item.spec}} · 每次{{item.dose}} · {{item.freq}}</view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">我实际在吃的药</view>
+            <view class="pill-btn active" data-cat="med" bindtap="goMeasureCat">+ 拍处方/药盒</view>
+          </view>
+          <view wx:if="{{!data.aiMeds.length}}" class="empty">每周短对话确认或拍照后显示在这里</view>
+          <view class="task" wx:for="{{data.aiMeds}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.name}}</view>
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : item.verify === '有冲突' ? 'chip-red' : 'chip-amber'}}">{{item.verify}}</text>
+            </view>
+            <view class="meta">{{item.spec}} {{item.dose}} {{item.freq}} · 来源：{{item.source}}</view>
+            <view class="meta" style="color:#b45309" wx:if="{{item.note}}">备注：{{item.note}}</view>
+          </view>
+          <view class="meta" style="margin-top:10rpx">外院加药、停药或剂量变化请拍照上传，团队核对后决定是否更新计划。</view>
+        </view>
+      </block>
+
+      <!-- 5. 连续管理记录 Tab（sss.md 明确要求：测量结果、报告、用药及连续管理记录） -->
+      <block wx:else>
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">随访访谈记录</view>
+            <view class="pill-btn active" data-cat="visit" bindtap="goMeasureCat">+ 报告就诊住院</view>
+          </view>
+          <view wx:if="{{!data.followups.length}}" class="empty">暂无随访记录</view>
+          <view class="task" wx:for="{{data.followups}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.node}} · {{item.method}}</view>
+              <text class="meta tnum" style="margin-top:0">{{item.date}}</text>
+            </view>
+            <view class="muted" style="margin-top:6rpx">{{item.summary}}</view>
+            <view class="meta">回答者 {{item.answerer}} · {{item.verify}}</view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec-title" style="margin-bottom:14rpx">连续管理记录（全量时间线）</view>
+          <view wx:if="{{!data.timeline || !data.timeline.length}}" class="empty">暂无连续管理记录</view>
+          <view class="tl-item" wx:for="{{data.timeline}}" wx:key="id">
+            <view class="between">
+              <text class="chip chip-teal">{{item.type}}</text>
+              <text class="meta tnum" style="margin-top:0">{{item.date}} {{item.time}}</text>
+            </view>
+            <view class="body-text" style="margin-top:8rpx">{{item.text}}</view>
+          </view>
+        </view>
+      </block>
+    </block>
+  </block>
+
+  <!-- 某天每次原始血压记录抽屉 -->
+  <view class="sheet-mask" wx:if="{{selectedDay}}" bindtap="closeDayDetail">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title tnum">{{selectedDay.date}} 血压原始记录</view>
+          <view class="sheet-sub">共 {{selectedDay.count}} 次提交</view>
+        </view>
+        <view class="sheet-close" bindtap="closeDayDetail">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <view class="card" style="background:#f8fafc;margin-bottom:14rpx" wx:for="{{selectedDay.items}}" wx:key="id">
+          <view class="between">
+            <text class="meta tnum" style="margin-top:0">{{item.period}} {{item.time}} · 第{{item.seq}}遍</text>
+            <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+          </view>
+          <view class="name tnum" style="font-size:34rpx;margin-top:8rpx">
+            {{item.sbp}}/{{item.dbp}} <text class="muted">mmHg · 心率 {{item.hr || '-'}}</text>
+          </view>
+          <view class="meta">
+            {{item.kind}} · 症状：{{item.symptom}} · 回答者：{{item.answerer}}
+            <text wx:if="{{item.teaching}}" style="color:#0f766e"> · 教学数据</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <tabbar role="patient" current="records" />
+</view>

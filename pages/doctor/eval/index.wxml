@@ -1,0 +1,444 @@
+<view class="page theme-doctor">
+  <block wx:if="{{data}}">
+    <doc-header staff="{{data.staff}}" staffRole="{{data.staffRole}}" staffList="{{data.staffList}}" subtitle="D90 队列临床质量与科研评价" bind:changed="load" />
+
+    <!-- D90 批次总览 Hero -->
+    <view class="hero hero-doc">
+      <view class="hero-kicker">科研与临床评价</view>
+      <view class="hero-title">D90 队列总览（入组 {{data.batchSummary.enrolled}} 人）</view>
+      <view class="hero-sub tnum">在管随访 {{data.batchSummary.following}} 人 · 已达窗 {{data.batchSummary.due104}} 人 · 死亡/退出 {{data.batchSummary.gone}} 人</view>
+      <view class="kpi-row">
+        <view class="kpi-box"><view class="kpi-num">{{data.process.d90CoreRate}}</view><view class="kpi-lab">D90资料完整率</view></view>
+        <view class="kpi-box"><view class="kpi-num">{{data.mrs.goodRate}}</view><view class="kpi-lab">mRS 0-2 良好率</view></view>
+        <view class="kpi-box"><view class="kpi-num">{{data.process.blockRate}}</view><view class="kpi-lab">监测块合格率</view></view>
+      </view>
+    </view>
+
+    <!-- 队列筛选条 -->
+    <view class="card" style="padding:22rpx 24rpx">
+      <view class="grid-2">
+        <view class="field" style="margin-bottom:0">
+          <view class="field-label">责任人筛选</view>
+          <picker range="{{data.staffOpts}}" value="{{staffIdx}}" data-k="staffIdx" bindchange="onPicker">
+            <view class="input" style="min-height:68rpx;padding:12rpx 18rpx">{{data.staffOpts[staffIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field" style="margin-bottom:0">
+          <view class="field-label">评价状态筛选</view>
+          <picker range="{{data.statusOpts}}" value="{{statusIdx}}" data-k="statusIdx" bindchange="onPicker">
+            <view class="input" style="min-height:68rpx;padding:12rpx 18rpx">{{data.statusOpts[statusIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+    </view>
+
+    <!-- 四大分析板块切换 -->
+    <view class="seg">
+      <view class="seg-item {{secTab === item ? 'on' : ''}}" wx:for="{{secTabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickSecTab">
+        {{item}}
+      </view>
+    </view>
+
+    <!-- ================= 1. 达标与变化 ================= -->
+    <block wx:if="{{secTab === '达标与变化'}}">
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">双口径目标与亚组分层</view>
+        <view class="grid-2">
+          <view class="field" style="margin-bottom:0">
+            <view class="field-label">目标判定口径</view>
+            <picker range="{{data.cals}}" value="{{calIdx}}" data-k="calIdx" bindchange="onPicker">
+              <view class="input">{{data.cals[calIdx]}}</view>
+            </picker>
+          </view>
+          <view class="field" style="margin-bottom:0">
+            <view class="field-label">亚组分层维度</view>
+            <picker range="{{data.layers}}" value="{{layerIdx}}" data-k="layerIdx" bindchange="onPicker">
+              <view class="input">{{data.layers[layerIdx]}}</view>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <!-- 9项结局达标率（双分母 + 点击下钻患者名单） -->
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">核心结局与危险因素达标率（9项）</view>
+          <text class="meta" style="margin-top:0">点卡片逐例下钻</text>
+        </view>
+        <view class="task metric-card" wx:for="{{data.metricsView}}" wx:key="k" data-m="{{item.k}}" bindtap="openDrill">
+          <block wx:if="{{!item.groups}}">
+            <view class="between">
+              <view class="name">{{item.label}}</view>
+              <view class="metric-rate tnum">{{item.rate === '-' ? '暂无样本' : item.rate}}</view>
+            </view>
+            <view class="rate-track" wx:if="{{item.n > 0}}">
+              <view class="rate-fill" style="width: {{item.rate}}"></view>
+            </view>
+            <view class="between" style="margin-top:10rpx">
+              <text class="meta tnum" style="margin-top:0">有效达标 {{item.x}}/{{item.n}} · 全适用确认 {{item.allAppRate}} ({{item.x}}/{{item.applicableCount}}，缺失{{item.missCount}})</text>
+              <text class="meta tnum" style="margin-top:0">95%CI {{item.ciText}}</text>
+            </view>
+          </block>
+          <block wx:else>
+            <view class="name" style="margin-bottom:12rpx">{{item.label}}</view>
+            <view class="group-row" wx:for="{{item.groups}}" wx:for-item="g" wx:key="groupName">
+              <view class="between meta" style="margin-top:0">
+                <text style="color:#273951;font-weight:600">{{g.groupName}}</text>
+                <text class="tnum" style="color:#1d4ed8;font-weight:700">{{g.rate}}（有效{{g.x}}/{{g.n}} · 全适用{{g.allAppRate}}）</text>
+              </view>
+              <view class="rate-track" wx:if="{{g.n > 0}}" style="height:10rpx;margin-top:6rpx">
+                <view class="rate-fill" style="width: {{g.rate}}"></view>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- 连续变量较基线变化值（全量 8 项 + 分层对比） -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">连续指标较基线配对变化（D90 对比 D0）</view>
+        <view class="task">
+          <view class="between">
+            <view class="name">规范诊室收缩压变化（mmHg）</view>
+            <text class="chip chip-blue tnum">n={{data.changes.sbpAll.n}}</text>
+          </view>
+          <view class="body-text tnum" style="margin-top:8rpx;font-weight:700;color:#0f766e">{{data.changes.sbpAll.text}}</view>
+        </view>
+
+        <view class="task" wx:for="{{data.changes.otherChanges}}" wx:key="label">
+          <view class="between">
+            <view class="name">{{item.label}}</view>
+            <text class="chip chip-blue tnum">n={{item.n}}</text>
+          </view>
+          <view class="body-text tnum" style="margin-top:8rpx;font-weight:700;color:#0f766e">{{item.text}}</view>
+        </view>
+
+        <view class="divider"></view>
+        <view class="field-label">按入组血压控制状态分层（诊室收缩压变化）</view>
+        <view class="sub-stat tnum" wx:for="{{data.changes.sbpByControl}}" wx:key="label">
+          <text class="sub-stat-k">{{item.label}}（n={{item.n}}）</text>
+          <text class="sub-stat-v">{{item.text}}</text>
+        </view>
+
+        <view class="field-label" style="margin-top:18rpx">按病因分型分层（诊室收缩压变化）</view>
+        <view class="sub-stat tnum" wx:for="{{data.changes.sbpByEtiology}}" wx:key="label">
+          <text class="sub-stat-k">{{item.label}}（n={{item.n}}）</text>
+          <text class="sub-stat-v">{{item.text}}</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 2. mRS、功能三项与临床事件 ================= -->
+    <block wx:elif="{{secTab === 'mRS与事件'}}">
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">D90 mRS 功能结局分布（n={{data.mrs.n}}）</view>
+          <text class="chip chip-green tnum">0-2分 {{data.mrs.goodRate}}</text>
+        </view>
+        <view style="margin-bottom:14rpx" wx:for="{{data.mrs.dist}}" wx:key="score">
+          <view class="between meta" style="margin-top:0">
+            <text style="font-weight:600;color:#273951">mRS {{item.score}} 分</text>
+            <text class="tnum">{{item.count}} 人</text>
+          </view>
+          <view class="rate-track" style="height:16rpx;margin-top:6rpx">
+            <view style="height:100%;border-radius:999rpx;width:{{item.heightPct}}%;background:{{item.score <= 2 ? '#0f766e' : item.score <= 4 ? '#d97706' : '#dc2626'}}"></view>
+          </view>
+        </view>
+
+        <view class="divider"></view>
+        <view class="field-label">入组 mRS(行 0-5) → D90 mRS(列 0-6) 转移矩阵</view>
+        <view class="matrix-scroll">
+          <view class="matrix-table">
+            <view class="matrix-row">
+              <view class="matrix-cell head">D0\D90</view>
+              <view class="matrix-cell head" wx:for="{{[0,1,2,3,4,5,6]}}" wx:key="*this">{{item}}</view>
+            </view>
+            <view class="matrix-row" wx:for="{{data.mrs.trans}}" wx:for-item="row" wx:for-index="rIdx" wx:key="rIdx">
+              <view class="matrix-cell head">{{rIdx}}</view>
+              <view class="matrix-cell {{cell > 0 ? 'hi' : ''}}" wx:for="{{row}}" wx:for-item="cell" wx:key="index">{{cell}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 功能三项分类分布（sss.md line 681） -->
+      <view class="card" wx:if="{{data.func}}">
+        <view class="sec">
+          <view class="sec-title">D90 功能三项分类（存活完成 n={{data.func.totalAlive}}）</view>
+        </view>
+        <view class="field-label">生活自理</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-teal tnum" wx:for="{{data.func.selfcare.opts}}" wx:key="label">{{item.label}}：{{item.count}}人</text>
+          <text class="chip chip-gray tnum" wx:if="{{data.func.selfcare.miss}}">未明：{{data.func.selfcare.miss}}人</text>
+        </view>
+        <view class="field-label">行走能力</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-blue tnum" wx:for="{{data.func.walk.opts}}" wx:key="label">{{item.label}}：{{item.count}}人</text>
+          <text class="chip chip-gray tnum" wx:if="{{data.func.walk.miss}}">未明：{{data.func.walk.miss}}人</text>
+        </view>
+        <view class="field-label">离床能力</view>
+        <view class="choice">
+          <text class="chip chip-green tnum" wx:for="{{data.func.bed.opts}}" wx:key="label">{{item.label}}：{{item.count}}人</text>
+          <text class="chip chip-gray tnum" wx:if="{{data.func.bed.miss}}">未明：{{data.func.bed.miss}}人</text>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">临床终点与安全性事件统计（D0至D90）</view>
+        <view class="person" wx:for="{{data.events}}" wx:key="type">
+          <view class="grow">
+            <view class="name" style="font-size:26rpx">{{item.type}}</view>
+            <view class="meta tnum">发生患者 {{item.pts}} 人 · 事件例次 {{item.events}} 次</view>
+          </view>
+          <text class="chip tnum {{item.pts > 0 ? 'chip-red' : 'chip-gray'}}">{{item.pts}} 人</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 3. 过程与体验 ================= -->
+    <block wx:elif="{{secTab === '过程与体验'}}">
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">主要过程评价与随访质控指标</view>
+        <view class="task" style="background:#f0fdfa;border-color:#99f6e4;margin-bottom:16rpx">
+          <view class="between">
+            <view class="name" style="color:#0f766e">主要过程指标：第90天核心评价资料完整率</view>
+            <view class="metric-rate tnum">{{data.process.d90CoreRate}}</view>
+          </view>
+          <view class="meta tnum">
+            已过D104入组 {{data.process.matureTotal}} 人，已完成 {{data.process.matureDone}} 人（存活核心完成 {{data.process.matureAliveDone}} 人 · 死亡终末完成 {{data.process.matureDeathDone}} 人）
+          </view>
+        </view>
+
+        <view class="lab-grid">
+          <view class="lab-card"><view class="meta" style="margin-top:0">计划测量日完成率</view><view class="lab-val tnum">{{data.process.dayRate}} ({{data.process.done}}/{{data.process.due}})</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">监测块合格率</view><view class="lab-val tnum">{{data.process.blockRate}} (不合格{{data.process.invalidBlocks}})</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">节点随访完成率</view><view class="lab-val tnum">{{data.process.nodeFollow.rate}} ({{data.process.nodeFollow.done}}/{{data.process.nodeFollow.due}})</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">每周随访完成率</view><view class="lab-val tnum">{{data.process.weeklyFollow.rate}} ({{data.process.weeklyFollow.done}}/{{data.process.weeklyFollow.due}})</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">到期复查完成率</view><view class="lab-val tnum">{{data.process.recheckFollow.rate}} ({{data.process.recheckFollow.done}}/{{data.process.recheckFollow.due}})</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">活跃使用周占比</view><view class="lab-val tnum">{{data.process.weekRate}}</view></view>
+        </view>
+        <view class="safe-note tnum">
+          人工联系投入：共 {{data.process.contactCount}} 通/次，累计耗时 {{data.process.contactMinutes}} 分钟 · 超窗任务 {{data.process.overdue}} 项
+        </view>
+      </view>
+
+      <!-- 患者与照护者体验分角色统计（五档分布 + 无法判断单列） -->
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">患者与照护者使用体验（共 {{data.experience.total}} 份）</view>
+        </view>
+        <view class="choice" style="margin-bottom:18rpx">
+          <view class="choice-item {{expRole === 'all' ? 'on' : ''}}" data-v="all" bindtap="pickExpRole">全部 (n={{data.experience.all.n}})</view>
+          <view class="choice-item {{expRole === 'patient' ? 'on' : ''}}" data-v="patient" bindtap="pickExpRole">患者本人 (n={{data.experience.patient.n}})</view>
+          <view class="choice-item {{expRole === 'caregiver' ? 'on' : ''}}" data-v="caregiver" bindtap="pickExpRole">照护者 (n={{data.experience.caregiver.n}})</view>
+        </view>
+
+        <view class="field-label">操作难易（1很困难 ~ 5很容易）</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-blue tnum" wx:for="{{data.experience[expRole].ease.dist}}" wx:key="score">{{item.score}}档:{{item.count}}</text>
+          <text class="chip chip-gray tnum">无法判断:{{data.experience[expRole].ease.unk}}</text>
+        </view>
+
+        <view class="field-label">感知帮助（1没有帮助 ~ 5很有帮助）</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-green tnum" wx:for="{{data.experience[expRole].help.dist}}" wx:key="score">{{item.score}}档:{{item.count}}</text>
+          <text class="chip chip-gray tnum">无法判断:{{data.experience[expRole].help.unk}}</text>
+        </view>
+
+        <view class="field-label">使用负担（1很轻 ~ 5很重）</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-amber tnum" wx:for="{{data.experience[expRole].burden.dist}}" wx:key="score">{{item.score}}档:{{item.count}}</text>
+          <text class="chip chip-gray tnum">无法判断:{{data.experience[expRole].burden.unk}}</text>
+        </view>
+
+        <view class="field-label">90天后继续使用意愿</view>
+        <view class="choice" style="margin-bottom:14rpx">
+          <text class="chip chip-teal tnum" wx:for="{{data.experience[expRole].willing}}" wx:key="label">{{item.label}}：{{item.count}}份</text>
+        </view>
+
+        <view class="field-label">主观问题主题分布</view>
+        <view class="choice">
+          <text class="chip chip-amber tnum" wx:for="{{data.experience.themes}}" wx:key="label">{{item.label}} ({{item.count}})</text>
+        </view>
+      </view>
+
+      <!-- AI 采集准确率审计 + 门诊筛查漏斗 -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">AI 结构化字段质量审计</view>
+        <view class="grid-3">
+          <view class="lab-card"><view class="meta" style="margin-top:0">抽检总字段</view><view class="lab-val tnum">{{data.aiAudit.checkedTotal}}</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">差错/遗漏率</view><view class="lab-val tnum" style="color:#d97706">{{data.aiAudit.rate}}</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">遗漏项数</view><view class="lab-val tnum">{{data.aiAudit.omittedCount}} 条</view></view>
+        </view>
+        <view class="meta" style="margin-top:12rpx" wx:for="{{data.aiAudit.items}}" wx:key="id">
+          • {{item.dateMd}} [{{item.type}}] {{item.field}}（{{item.pid}}）
+        </view>
+
+        <view class="divider"></view>
+        <view class="sec-title" style="margin-bottom:14rpx">专病门诊筛查与入组漏斗</view>
+        <view class="grid-4">
+          <view class="lab-card" style="text-align:center;padding:16rpx 8rpx" wx:for="{{data.funnel}}" wx:key="label">
+            <view class="lab-val tnum" style="margin-top:0">{{item.count}}</view>
+            <view class="meta tnum">{{item.label}} ({{item.pct}})</view>
+          </view>
+        </view>
+        <view class="meta" style="margin-top:12rpx" wx:if="{{data.notEnrolledReasons}}">未入组原因记录：{{data.notEnrolledReasons}}</view>
+      </view>
+    </block>
+
+    <!-- ================= 4. 主PI权限管控与 5 张研究 CSV 导出 ================= -->
+    <block wx:else>
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">成员导出与未脱敏身份权限矩阵</view>
+          <text class="chip {{data.perms.isPI ? 'chip-violet' : 'chip-gray'}}">{{data.perms.isPI ? '主PI可开关' : '仅主PI可变更'}}</text>
+        </view>
+        <view class="person" wx:for="{{data.permRows}}" wx:key="name">
+          <view class="avatar" style="width:64rpx;height:64rpx;font-size:26rpx">{{item.name[0]}}</view>
+          <view class="grow">
+            <view class="name">{{item.name}}</view>
+            <view class="meta">{{item.role}}</view>
+          </view>
+          <view class="row" style="gap:12rpx">
+            <view
+              class="pill-btn"
+              style="{{item.export ? 'background:#dcfce7;border-color:#86efac;color:#15803d;font-weight:700' : ''}}"
+              data-perm="export"
+              data-staff="{{item.name}}"
+              bindtap="toggleStaffPerm"
+            >
+              导出:{{item.export ? '开' : '关'}}
+            </view>
+            <view
+              class="pill-btn"
+              style="{{item.identity ? 'background:#dbeafe;border-color:#93c5fd;color:#1d4ed8;font-weight:700' : ''}}"
+              data-perm="identity"
+              data-staff="{{item.name}}"
+              bindtap="toggleStaffPerm"
+            >
+              姓名:{{item.identity ? '开' : '关'}}
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 5表导出（支持管理阶段、时间段与多表选择） -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:10rpx">科研数据包导出（按需筛选 CSV）</view>
+        <view class="muted" style="margin-bottom:16rpx">
+          支持按时间范围、负责人、管理阶段与评价状态筛选，默认去标识化（仅保留研究编号）。
+        </view>
+
+        <view class="field">
+          <view class="field-label">选择导出表（可多选）</view>
+          <view class="choice">
+            <view
+              class="choice-item {{selectedTables.indexOf(item) >= 0 ? 'on' : ''}}"
+              wx:for="{{exportTableOpts}}"
+              wx:key="*this"
+              data-t="{{item}}"
+              bindtap="toggleExportTable"
+            >
+              {{selectedTables.indexOf(item) >= 0 ? '✓ ' : ''}}{{item}}
+            </view>
+          </view>
+        </view>
+
+        <view class="grid-3" style="margin-bottom:18rpx">
+          <view class="field" style="margin-bottom:0">
+            <view class="field-label">管理阶段</view>
+            <picker range="{{exportStages}}" value="{{exportStageIdx}}" bindchange="onExportStage">
+              <view class="input" style="min-height:68rpx;padding:12rpx 14rpx">{{exportStages[exportStageIdx]}}</view>
+            </picker>
+          </view>
+          <view class="field" style="margin-bottom:0">
+            <view class="field-label">起始日期</view>
+            <picker mode="date" value="{{exportFrom}}" bindchange="onExportFrom">
+              <view class="input tnum" style="min-height:68rpx;padding:12rpx 14rpx">{{exportFrom || '不限'}}</view>
+            </picker>
+          </view>
+          <view class="field" style="margin-bottom:0">
+            <view class="field-label">截止日期</view>
+            <picker mode="date" value="{{exportTo}}" bindchange="onExportTo">
+              <view class="input tnum" style="min-height:68rpx;padding:12rpx 14rpx">{{exportTo || '不限'}}</view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="between" style="margin-bottom:16rpx">
+          <view class="choice-item {{includeName ? 'on' : ''}}" bindtap="toggleIncludeName">
+            {{includeName ? '☑' : '☐'}} 包含患者真实姓名（需身份权限）
+          </view>
+          <view wx:if="{{exportFrom || exportTo}}" class="link" bindtap="clearExportDates">清空日期筛选</view>
+        </view>
+
+        <view class="tip-banner" wx:if="{{!data.perms.canExport}}">
+          当前角色无数据导出权限。请通过右上角切换为「刘主任（主PI）」或由主PI开启导出授权。
+        </view>
+
+        <button class="btn btn-doc btn-block" disabled="{{!data.perms.canExport}}" bindtap="generateCsv">
+          生成已选研究 CSV 数据表（{{selectedTables.length}}张）
+        </button>
+
+        <view wx:if="{{exportResult && exportResult.files && exportResult.files.length}}" style="margin-top:24rpx">
+          <view class="choice">
+            <view
+              class="choice-item {{activeCsvIdx === index ? 'on' : ''}}"
+              wx:for="{{exportResult.files}}"
+              wx:key="name"
+              data-idx="{{index}}"
+              bindtap="pickCsvTab"
+            >
+              {{item.tableName}} ({{item.rowCount}}行)
+            </view>
+          </view>
+
+          <view class="csv-preview">
+            <text selectable>{{exportResult.files[activeCsvIdx].csv}}</text>
+          </view>
+
+          <button class="btn btn-primary btn-block" bindtap="copyCsv">
+            复制《{{exportResult.files[activeCsvIdx].tableName}}》完整 CSV 到剪贴板
+          </button>
+        </view>
+
+        <view wx:if="{{data.recentExports && data.recentExports.length}}" style="margin-top:20rpx">
+          <view class="field-label">导出审计日志</view>
+          <view class="meta tnum" wx:for="{{data.recentExports}}" wx:key="id">
+            • {{item.time}} {{item.who}} 导出 {{item.tables}}（筛选 {{item.filter}} · 共{{item.rows}}行 · {{item.identity ? '含姓名' : '去标识化'}}）
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 指标下钻患者明细弹窗 -->
+  <view class="sheet-mask" wx:if="{{drillModal}}" bindtap="closeDrill">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title">{{drillModal.label}} · 逐例下钻</view>
+          <view class="sheet-sub">口径：{{drillModal.cal}} · {{drillModal.showName ? '已授权显示姓名' : '默认去标识化保护'}}</view>
+        </view>
+        <view class="sheet-close" bindtap="closeDrill">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <view class="person" wx:for="{{drillModal.rows}}" wx:key="pid" data-id="{{item.pid}}" bindtap="goPatient">
+          <view class="grow">
+            <view class="name tnum">{{item.code}} {{item.name}}</view>
+            <view class="meta tnum">D90值 {{item.value === '-' ? '缺失' : item.value}} · 目标 {{item.target}} · {{item.etiology}}</view>
+            <view class="meta" style="color:#b45309" wx:if="{{item.missing}}">缺失原因：{{item.missing}}</view>
+          </view>
+          <view class="row" style="gap:10rpx">
+            <text class="chip {{item.status === '达标' ? 'chip-green' : item.status === '未达标' ? 'chip-red' : 'chip-amber'}}">
+              {{item.status}}
+            </text>
+            <view class="pill-btn" catchtap="goEvalCard" data-id="{{item.pid}}">评价卡</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <tabbar role="doctor" current="eval" />
+</view>

@@ -1,0 +1,121 @@
+<view class="page theme-doctor">
+  <block wx:if="{{data}}">
+    <doc-header staff="{{data.staff}}" staffRole="{{data.staffRole}}" staffList="{{data.staffList}}" subtitle="90天节点随访与结局采集" bind:changed="load" />
+
+    <view class="grid-3" style="margin-bottom:20rpx">
+      <view class="card" style="margin-bottom:0;text-align:center;padding:20rpx">
+        <view class="name" style="font-size:38rpx;color:#2563eb">{{data.counts['进行中'] || 0}}</view>
+        <view class="meta">窗口进行中</view>
+      </view>
+      <view class="card" style="margin-bottom:0;text-align:center;padding:20rpx">
+        <view class="name" style="font-size:38rpx;color:#dc2626">{{data.counts['超窗'] || 0}}</view>
+        <view class="meta">超窗待补访</view>
+      </view>
+      <view class="card" style="margin-bottom:0;text-align:center;padding:20rpx">
+        <view class="name" style="font-size:38rpx;color:#6d28d9">{{data.counts['D90评价'] || 0}}</view>
+        <view class="meta">待D90评价</view>
+      </view>
+    </view>
+
+    <view class="seg">
+      <view class="seg-item {{tab === item ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickTab">
+        {{item}}
+      </view>
+    </view>
+
+    <block wx:if="{{tab === 'D90评价'}}">
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">D90 节点（D76 ~ D104）待评价队列</view>
+          <text class="meta">16项结局与指标完整性核查</text>
+        </view>
+        <view wx:if="{{!data.d90List.length}}" class="empty">暂无待完成 D90 评价的患者</view>
+        <view class="task" wx:for="{{data.d90List}}" wx:key="id" data-id="{{item.id}}" bindtap="goEvalCard">
+          <view class="between">
+            <view class="name">{{item.name}}（{{item.code}} · D{{item.dayIndex}}）</view>
+            <text class="chip chip-violet">D90 {{item.d90Date}}</text>
+          </view>
+          <view class="meta" style="margin-top:6rpx">采集窗：{{item.wsMd}} ~ {{item.weMd}} · 负责学生：{{item.student}}</view>
+          <view class="link" style="margin-top:8rpx">打开 16 项 D90 评价卡 ›</view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:12rpx">随访计划排程列表（{{data.tasks.length}}项）</view>
+        <view wx:if="{{!data.tasks.length}}" class="empty">当前筛选无任务</view>
+        <view class="task" wx:for="{{data.tasks}}" wx:key="id">
+          <view class="between">
+            <view class="row" style="gap:10rpx" data-pid="{{item.pid}}" bindtap="goPatient">
+              <text class="name" style="color:#1d4ed8">{{item.patientName}}</text>
+              <text class="chip {{item.stateText === '超窗' ? 'chip-red' : item.stateText === '暂时无法完成' ? 'chip-amber' : 'chip-blue'}}">{{item.stateText}}</text>
+            </view>
+            <text class="meta">负责 {{item.owner}}</text>
+          </view>
+          <view class="body-text" style="font-weight:600;margin-top:8rpx">{{item.title}}</view>
+          <view class="meta">窗口 {{item.wsMd}} ~ {{item.weMd}} · {{item.type}}</view>
+          <view class="meta" style="color:#b45309" wx:if="{{item.reason}}">说明：{{item.reason}}</view>
+
+          <view class="choice" style="margin-top:14rpx">
+            <view class="pill-btn" style="background:#dbeafe;color:#1d4ed8;font-weight:700" data-s="entry" data-idx="{{index}}" bindtap="openSheet">补访录入</view>
+            <view class="pill-btn" data-s="unable" data-idx="{{index}}" bindtap="openSheet">暂无法完成</view>
+            <view class="pill-btn" data-pid="{{item.pid}}" bindtap="goPatient">患者档案</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view class="card">
+      <view class="sec-title" style="margin-bottom:12rpx">近期已完成随访记录</view>
+      <view wx:if="{{!data.recent.length}}" class="empty">暂无记录</view>
+      <view class="task" wx:for="{{data.recent}}" wx:key="id">
+        <view class="between">
+          <view class="name">{{item.patientName}} · {{item.node}}</view>
+          <text class="meta">{{item.dateMd}} · {{item.method}}</text>
+        </view>
+        <view class="muted" style="margin-top:6rpx">{{item.summary}}</view>
+      </view>
+    </view>
+  </block>
+
+  <view class="sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title">{{sheet === 'entry' ? '人工补访录入' : '登记暂时无法完成原因'}}</view>
+          <view class="sheet-sub" wx:if="{{curTask}}">{{curTask.patientName}} · {{curTask.title}}</view>
+        </view>
+        <view class="sheet-close" bindtap="closeSheet">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <block wx:if="{{sheet === 'entry'}}">
+          <view class="grid-3">
+            <view class="field"><view class="field-label">方式</view><picker range="{{methods}}" value="{{methodIdx}}" data-k="methodIdx" bindchange="onPicker"><view class="input">{{methods[methodIdx]}}</view></picker></view>
+            <view class="field"><view class="field-label">回答者</view><picker range="{{curTask.answererOpts}}" value="{{answererIdx}}" data-k="answererIdx" bindchange="onPicker"><view class="input">{{curTask.answererOpts[answererIdx]}}</view></picker></view>
+            <view class="field"><view class="field-label">时长(分)</view><input class="input" type="number" value="{{minutes}}" data-k="minutes" bindinput="onField" /></view>
+          </view>
+          <view class="field">
+            <view class="field-label">随访摘要（服药依从性、血压达标、新发症状或就诊事件）</view>
+            <textarea class="textarea" value="{{summary}}" data-k="summary" bindinput="onField" />
+          </view>
+        </block>
+
+        <block wx:else>
+          <view class="field">
+            <view class="field-label">无法完成原因分类</view>
+            <picker range="{{unableReasons}}" value="{{reasonIdx}}" data-k="reasonIdx" bindchange="onPicker"><view class="input">{{unableReasons[reasonIdx]}}</view></picker>
+          </view>
+          <view class="field">
+            <view class="field-label">补充说明</view>
+            <textarea class="textarea" value="{{summary}}" data-k="summary" bindinput="onField" />
+          </view>
+        </block>
+
+        <button class="btn btn-doc btn-block" bindtap="submitSheet">保存并更新排程</button>
+      </view>
+    </view>
+  </view>
+
+  <tabbar role="doctor" current="follow" />
+</view>

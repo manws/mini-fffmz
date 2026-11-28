@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "我的",
+  "navigationBarBackgroundColor": "#0f766e",
+  "navigationBarTextStyle": "white",
+  "usingComponents": { "app-tabbar": "/components/tabbar/index" }
+}

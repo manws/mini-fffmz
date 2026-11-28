@@ -1,0 +1,35 @@
+<view class="page page-sub theme-patient {{data && data.top && data.top.elder ? 'elder' : ''}}">
+  <block wx:if="{{data}}">
+    <view class="top-strip">
+      <view class="grow">
+        <view class="name" style="font-size:28rpx">通知与提醒</view>
+        <view class="top-strip-sub">未读 {{unreadCount}} 条 · 含方案发布、医生回复与随访提醒</view>
+      </view>
+      <view wx:if="{{unreadCount > 0}}" class="pill-btn" style="color:#0f766e;font-weight:700" bindtap="markAll">全部已读</view>
+    </view>
+
+    <view class="card" wx:if="{{!data.list.length}}">
+      <view class="empty">暂无消息通知</view>
+    </view>
+
+    <view class="card" wx:else>
+      <view
+        class="task"
+        wx:for="{{data.list}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        data-read="{{item.read}}"
+        bindtap="tapNotice"
+      >
+        <view class="between">
+          <view class="row" style="gap:10rpx">
+            <view wx:if="{{!item.read}}" style="width:14rpx;height:14rpx;border-radius:50%;background:#ef4444"></view>
+            <view class="name">{{item.title}}</view>
+          </view>
+          <text class="meta">{{item.time}}</text>
+        </view>
+        <view class="muted" style="margin-top:8rpx">{{item.body}}</view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,223 @@
+<view class="page page-sub theme-doctor">
+  <block wx:if="{{data && data.patient}}">
+    <view class="card">
+      <view class="between">
+        <view>
+          <view class="name" style="font-size:32rpx">{{data.patient.name}} · 入组核对与首版建档</view>
+          <view class="meta">{{data.patient.gender}} · {{data.patient.age}}岁 · {{data.patient.code}} · 电话 {{data.patient.phone}}</view>
+        </view>
+        <text class="chip chip-amber">{{data.patient.statusText}}</text>
+      </view>
+      <view class="meta" style="margin-top:10rpx">
+        身份核对：{{data.patient.identityChecked || '未核对'}} · 知情同意：{{data.patient.consent}} · 基线已核实 {{data.vDone}}/{{data.totalGroups}}
+      </view>
+      <view class="tip-banner" style="margin-top:14rpx;margin-bottom:0" wx:if="{{!data.perms.canClinical}}">
+        当前角色（{{data.staffRole}}）可完成步骤1身份核对与步骤2基线核实；步骤3临床确认入组与首版方案须由临床医生操作。
+      </view>
+    </view>
+
+    <view class="seg">
+      <view class="seg-item {{step === 1 ? 'on' : ''}}" data-s="1" bindtap="pickStep">1. 身份核对</view>
+      <view class="seg-item {{step === 2 ? 'on' : ''}}" data-s="2" bindtap="pickStep">2. 24项基线</view>
+      <view class="seg-item {{step === 3 ? 'on' : ''}}" data-s="3" bindtap="pickStep">3. 临床目标与入组</view>
+    </view>
+
+    <!-- 步骤 1 -->
+    <view class="card" wx:if="{{step === 1}}">
+      <view class="sec-title">步骤 1：身份与知情授权核对</view>
+      <view class="field" style="margin-top:14rpx">
+        <view class="field-label">核对凭据</view>
+        <picker range="{{howOpts}}" value="{{howIdx}}" data-k="howIdx" bindchange="onPicker">
+          <view class="input">{{howOpts[howIdx]}}</view>
+        </picker>
+      </view>
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">身份信息是否一致</view>
+          <picker range="{{matchOpts}}" value="{{matchIdx}}" data-k="matchIdx" bindchange="onPicker">
+            <view class="input">{{matchOpts[matchIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">知情同意状态</view>
+          <picker range="{{consentOpts}}" value="{{consentIdx}}" data-k="consentIdx" bindchange="onPicker">
+            <view class="input">{{consentOpts[consentIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <view class="field-label">核对备注（如拒绝请填写原因记入筛查日志）</view>
+        <input class="input" placeholder="选填" value="{{idNote}}" data-k="idNote" bindinput="onField" />
+      </view>
+      <button class="btn btn-doc btn-block" bindtap="saveStep1">保存身份核对并进入基线</button>
+    </view>
+
+    <!-- 步骤 2 -->
+    <view class="card" wx:elif="{{step === 2}}">
+      <view class="sec">
+        <view class="sec-title">步骤 2：24项基线资料核对（{{data.vDone}}/{{data.totalGroups}}）</view>
+        <view class="pill-btn" style="background:#dbeafe;color:#1d4ed8;font-weight:600" bindtap="markAllPending">一键核实待核实项</view>
+      </view>
+      <view class="meta" style="margin-bottom:14rpx">点击任意分组可切换核实状态（支持8种核实标记）</view>
+      <view class="person" wx:for="{{baselineItems}}" wx:key="group" data-idx="{{index}}" bindtap="openBaseEdit">
+        <view class="grow">
+          <view class="name" style="font-size:26rpx">{{index + 1}}. {{item.group}}</view>
+        </view>
+        <text class="chip {{item.status === '已核实' ? 'chip-green' : item.status === '待核实' ? 'chip-amber' : 'chip-gray'}}">{{item.status}}</text>
+      </view>
+      <button class="btn btn-doc btn-block" bindtap="saveStep2">保存基线状态并进入临床确认</button>
+    </view>
+
+    <!-- 步骤 3 -->
+    <view class="card" wx:else>
+      <view class="sec-title" style="margin-bottom:16rpx">步骤 3：临床诊断、ASCVD分层、个体化目标与首版方案</view>
+
+      <view class="tip-banner" wx:if="{{!data.idOk}}">
+        提示：需先在「步骤1」完成身份核对且知情同意为「同意」后，才能正式确认入组。
+      </view>
+
+      <view class="field">
+        <view class="field-label">临床诊断全称</view>
+        <input class="input" value="{{diagnosis}}" data-k="diagnosis" bindinput="onField" />
+      </view>
+
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">责任事件类型</view>
+          <picker range="{{eventOpts}}" value="{{eventIdx}}" data-k="eventIdx" bindchange="onPicker">
+            <view class="input">{{eventOpts[eventIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">TOAST 病因分型</view>
+          <picker range="{{toastOpts}}" value="{{toastIdx}}" data-k="toastIdx" bindchange="onPicker">
+            <view class="input">{{toastOpts[toastIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">正式入组日 D0（排程锚点）</view>
+          <picker mode="date" value="{{d0}}" data-k="d0" bindchange="onField">
+            <view class="input">{{d0}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">入组 mRS 评分</view>
+          <picker range="{{mrsOpts}}" value="{{mrsIdx}}" data-k="mrsIdx" bindchange="onPicker">
+            <view class="input">{{mrsOpts[mrsIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">基线诊室收缩压 (mmHg)</view>
+          <input class="input" type="number" value="{{sbp0}}" data-k="sbp0" bindinput="onField" />
+        </view>
+        <view class="field">
+          <view class="field-label">基线诊室舒张压 (mmHg)</view>
+          <input class="input" type="number" value="{{dbp0}}" data-k="dbp0" bindinput="onField" />
+        </view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">特殊情况说明（如直立性低血压、重度狭窄）</view>
+        <input class="input" value="{{special}}" data-k="special" bindinput="onField" />
+      </view>
+
+      <view class="divider"></view>
+      <view class="between" style="margin-bottom:12rpx">
+        <view class="sec-title">ASCVD 风险自动分层</view>
+        <text class="chip {{ldlTier === '超高危' ? 'chip-red' : 'chip-violet'}}">判定：{{ldlTier}}（LDL&lt;{{ldlTier === '超高危' ? '1.4' : '1.8'}}）</text>
+      </view>
+
+      <view class="field">
+        <view class="field-label">严重 ASCVD 事件（多选）</view>
+        <view class="choice">
+          <view
+            class="choice-item {{severeSel.indexOf(item) >= 0 ? 'on' : ''}}"
+            wx:for="{{data.ascvdSevere}}"
+            wx:key="*this"
+            data-k="severeSel"
+            data-v="{{item}}"
+            bindtap="toggleAscvd"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">高危因素（多选）</view>
+        <view class="choice">
+          <view
+            class="choice-item {{highSel.indexOf(item) >= 0 ? 'on' : ''}}"
+            wx:for="{{data.ascvdHigh}}"
+            wx:key="*this"
+            data-k="highSel"
+            data-v="{{item}}"
+            bindtap="toggleAscvd"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
+
+      <view class="divider"></view>
+      <view class="sec-title" style="margin-bottom:12rpx">个体化控制目标模板</view>
+      <view class="field">
+        <view class="field-label">诊室血压目标档位</view>
+        <picker range="{{data.bpTemplates}}" range-key="k" value="{{bpTplIdx}}" data-k="bpTplIdx" bindchange="onPicker">
+          <view class="input">{{data.bpTemplates[bpTplIdx].k}}（{{data.bpTemplates[bpTplIdx].label}}）</view>
+        </picker>
+      </view>
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">家庭血压目标</view>
+          <picker range="{{data.homeTemplates}}" range-key="label" value="{{homeTplIdx}}" data-k="homeTplIdx" bindchange="onPicker">
+            <view class="input">{{data.homeTemplates[homeTplIdx].label}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">家庭收缩压安全下限</view>
+          <input class="input" type="number" value="{{lowerS}}" data-k="lowerS" bindinput="onField" />
+        </view>
+      </view>
+      <view class="field">
+        <view class="field-label">HbA1c 糖化目标</view>
+        <picker range="{{data.hba1cTemplates}}" range-key="k" value="{{hba1cTplIdx}}" data-k="hba1cTplIdx" bindchange="onPicker">
+          <view class="input">{{data.hba1cTemplates[hba1cTplIdx].k}}</view>
+        </picker>
+      </view>
+
+      <view class="divider"></view>
+      <view class="field">
+        <view class="field-label">首版用药清单（每行：药名 规格 每次剂量 频次）</view>
+        <textarea class="textarea" style="min-height:200rpx" value="{{medsText}}" data-k="medsText" bindinput="onField" />
+      </view>
+
+      <button class="btn btn-doc btn-block" disabled="{{!data.perms.canClinical}}" loading="{{submitting}}" bindtap="confirmEnroll">
+        确认正式入组 · 生成90天随访排程与首版计划
+      </button>
+    </view>
+  </block>
+
+  <view class="sheet-mask" wx:if="{{editBaseIdx >= 0}}" bindtap="closeBaseEdit">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view><view class="sheet-title">核实基线项：{{baselineItems[editBaseIdx].group}}</view></view>
+        <view class="sheet-close" bindtap="closeBaseEdit">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <view class="choice">
+          <view class="choice-item {{editBaseStatus === item ? 'on' : ''}}" wx:for="{{data.verifyOptions}}" wx:key="*this" data-v="{{item}}" bindtap="pickBaseStatus">
+            {{item}}
+          </view>
+        </view>
+        <button class="btn btn-doc btn-block" style="margin-top:24rpx" bindtap="applyBaseEdit">确定</button>
+      </view>
+    </view>
+  </view>
+</view>

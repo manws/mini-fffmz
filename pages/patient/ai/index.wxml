@@ -1,0 +1,202 @@
+<view class="ai-page theme-patient {{top && top.elder ? 'elder' : ''}}">
+  <!-- 顶部常驻患者与快捷求助栏 -->
+  <view class="ai-header">
+    <view class="between">
+      <view class="grow" wx:if="{{top && top.patient}}">
+        <view class="name" style="font-size:28rpx">{{top.patient.name}} · AI随访助手</view>
+        <view class="meta">回答者 {{top.patient.answerer}}</view>
+      </view>
+      <view class="grow" wx:else>
+        <view class="name" style="font-size:28rpx">AI 随访助手</view>
+      </view>
+      <view class="row" style="gap:10rpx">
+        <view class="mini-urgent" bindtap="goDiscomfort">
+          <image class="ico-sm" src="{{icoUrgent}}" mode="aspectFit" />
+          <text>不适</text>
+        </view>
+        <view class="mini-help" bindtap="goHelp">
+          <image class="ico-sm" src="{{icoHelp}}" mode="aspectFit" />
+          <text>求助</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 脚本进度或启动栏 -->
+    <view class="script-bar" wx:if="{{chat}}">
+      <block wx:if="{{chat.script}}">
+        <view class="between">
+          <view class="name" style="font-size:25rpx;color:#0f766e">{{chat.scriptTitle}} <text class="meta tnum">{{chat.progressText}}</text></view>
+          <view class="row" style="gap:10rpx">
+            <view class="pill-btn" wx:if="{{chat.canUndo}}" bindtap="undoChat">更正上一题</view>
+            <view class="pill-btn active" wx:if="{{chat.paused}}" bindtap="resumeChat">继续对话</view>
+            <view class="pill-btn" wx:else bindtap="pauseChat">暂停</view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="seg" style="margin-bottom:0">
+          <view wx:if="{{top.patient && top.patient.rawStatus === '待确认'}}" class="seg-item on" data-key="baseline" bindtap="startScript">补齐基线资料</view>
+          <block wx:else>
+            <view class="seg-item on" data-key="weekly" bindtap="startScript">每周短对话</view>
+            <view class="seg-item" data-key="experience" bindtap="startScript">体验访谈</view>
+          </block>
+          <view class="seg-item danger-seg" bindtap="triggerDangerDemo">演示急症</view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 无患者提示 -->
+  <view class="card" style="margin:24rpx" wx:if="{{top && !top.hasPatient}}">
+    <view class="sec-title">尚未绑定患者档案</view>
+    <view class="muted" style="margin-top:8rpx">请先完成门诊扫码建档后再使用随访对话。</view>
+    <button class="btn btn-primary btn-block" bindtap="goEnroll">去扫码建档</button>
+  </view>
+
+  <!-- 对话消息滚动区 -->
+  <scroll-view wx:if="{{chat}}" class="ai-scroll" scroll-y scroll-into-view="{{scrollInto}}">
+    <view wx:for="{{chat.msgs}}" wx:key="id" id="anchor-{{item.id}}" class="msg-row">
+      <!-- 系统消息 -->
+      <view wx:if="{{item.from === 'sys'}}" class="sys-msg">
+        <text class="sys-pill">{{item.text}}</text>
+      </view>
+
+      <!-- 我的回答 -->
+      <view wx:elif="{{item.from === 'me'}}" class="bubble-wrap me">
+        <view class="bubble">
+          <view>{{item.text}}</view>
+          <view class="msg-time tnum" style="color:rgba(255,255,255,0.75);text-align:right">{{item.time}}</view>
+        </view>
+      </view>
+
+      <!-- AI 消息与卡片 -->
+      <view wx:else class="bubble-wrap">
+        <view class="ai-avatar">
+          <image class="ico-sm" src="{{icoAi}}" mode="aspectFit" />
+        </view>
+        <view class="bubble ai-bubble">
+          <view>{{item.text}}</view>
+
+          <!-- 1. 逐药核对卡 -->
+          <view wx:if="{{item.card && item.card.type === 'meds'}}" class="chat-card">
+            <view wx:if="{{item.card.done}}" class="meta" style="color:#0f766e">✓ 已确认逐药情况</view>
+            <block wx:else>
+              <view wx:if="{{!medDraft.length}}" class="meta">暂无计划药物，可点击底部「拍药盒」添加</view>
+              <view class="med-check" wx:for="{{medDraft}}" wx:for-item="med" wx:for-index="mIdx" wx:key="name">
+                <view class="med-title">
+                  {{med.name}}
+                  <text wx:if="{{med.isKey}}" class="chip chip-red" style="margin-left:8rpx">关键药物</text>
+                </view>
+                <view class="choice" style="margin-top:8rpx">
+                  <view
+                    class="choice-item {{med.st === stOpt ? 'on' : ''}}"
+                    style="padding:8rpx 16rpx;font-size:22rpx"
+                    wx:for="{{chat.medStates}}"
+                    wx:for-item="stOpt"
+                    wx:key="*this"
+                    data-index="{{mIdx}}"
+                    data-st="{{stOpt}}"
+                    bindtap="pickMedState"
+                  >
+                    {{stOpt}}
+                  </view>
+                </view>
+              </view>
+              <button class="btn btn-primary btn-block" bindtap="confirmMeds">确认用药情况</button>
+            </block>
+          </view>
+
+          <!-- 2. 急症暂停与急救卡 -->
+          <view wx:if="{{item.card && item.card.type === 'emergency'}}" class="chat-card emergency-card">
+            <view class="chip chip-red">立即就医</view>
+            <view style="font-size:26rpx;color:#991b1b;margin-top:10rpx">{{item.card.guide}}</view>
+            <view class="grid-2" style="margin-top:14rpx">
+              <button class="btn btn-danger" style="margin-top:0" bindtap="call120">拨打 120</button>
+              <button class="btn btn-ghost" style="margin-top:0" data-aid="{{item.card.aid}}" bindtap="openEmergencyGuide">回传行动</button>
+            </view>
+            <view class="meta" wx:if="{{item.alertActions && item.alertActions.length}}" style="margin-top:10rpx">
+              已回传：{{item.alertActions}}
+            </view>
+            <button wx:if="{{item.live && chat.paused && chat.script}}" class="btn btn-line btn-block" bindtap="resumeChat">
+              已处理，继续回答剩余问题
+            </button>
+          </view>
+
+          <!-- 3. 汇总确认卡 -->
+          <view wx:if="{{item.card && item.card.type === 'summary'}}" class="chat-card">
+            <view class="summary-line" wx:for="{{item.card.rows}}" wx:for-item="row" wx:key="k">
+              <text class="summary-k">{{row.k}}</text>
+              <text class="grow">{{row.v}}</text>
+            </view>
+            <view class="grid-2" style="margin-top:16rpx" wx:if="{{item.live && chat.script}}">
+              <button class="btn btn-ghost" style="margin-top:0" bindtap="undoChat">更正上一题</button>
+              <button class="btn btn-primary" style="margin-top:0" bindtap="submitSummary">确认提交</button>
+            </view>
+          </view>
+
+          <!-- 4. 拍药盒 OCR 识别确认卡 -->
+          <view wx:if="{{item.card && item.card.type === 'photo'}}" class="chat-card photo-card">
+            <view wx:if="{{item.card.done}}" style="color:#059669;font-size:24rpx">✓ 已加入「我实际在吃的药」，待团队核对</view>
+            <block wx:else>
+              <view class="meta" style="color:#92400e;margin-bottom:10rpx">识别原文：{{item.card.raw}}</view>
+              <view class="grid-2">
+                <view class="field">
+                  <view class="field-label">药名</view>
+                  <input class="input" style="background:#fff;min-height:68rpx;padding:10rpx 16rpx" value="{{photoDrafts[item.id].name}}" data-id="{{item.id}}" data-field="name" bindinput="onPhotoInput" />
+                </view>
+                <view class="field">
+                  <view class="field-label">规格</view>
+                  <input class="input" style="background:#fff;min-height:68rpx;padding:10rpx 16rpx" value="{{photoDrafts[item.id].spec}}" data-id="{{item.id}}" data-field="spec" bindinput="onPhotoInput" />
+                </view>
+              </view>
+              <view class="grid-2">
+                <view class="field">
+                  <view class="field-label">每次剂量</view>
+                  <input class="input" style="background:#fff;min-height:68rpx;padding:10rpx 16rpx" value="{{photoDrafts[item.id].dose}}" data-id="{{item.id}}" data-field="dose" bindinput="onPhotoInput" />
+                </view>
+                <view class="field">
+                  <view class="field-label">频次</view>
+                  <input class="input" style="background:#fff;min-height:68rpx;padding:10rpx 16rpx" value="{{photoDrafts[item.id].freq}}" data-id="{{item.id}}" data-field="freq" bindinput="onPhotoInput" />
+                </view>
+              </view>
+              <view class="meta">识别可能有误，请对照药盒逐项修改后确认</view>
+              <view class="grid-2" style="margin-top:12rpx">
+                <button class="btn btn-ghost" style="margin-top:0" data-id="{{item.id}}" bindtap="cancelPhoto">识别不对</button>
+                <button class="btn btn-primary" style="margin-top:0" data-id="{{item.id}}" bindtap="confirmPhoto">确认无误</button>
+              </view>
+            </block>
+          </view>
+
+          <view class="msg-time tnum">{{item.time}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 快捷选项胶囊 -->
+    <view class="opts-box" wx:if="{{chat.options && chat.options.length}}">
+      <view class="opt-pill" wx:for="{{chat.options}}" wx:key="*this" data-v="{{item}}" bindtap="pickOption">
+        {{item}}
+      </view>
+    </view>
+
+    <view class="sys-msg" wx:if="{{chat.inputHint}}"><text class="meta">{{chat.inputHint}}</text></view>
+    <view class="sys-msg" wx:if="{{chat.paused && !chat.emergency}}"><text style="color:#d97706;font-size:24rpx">对话已暂停，进度已保存，点上方「继续对话」接着回答</text></view>
+    <view style="height:260rpx"></view>
+  </scroll-view>
+
+  <!-- 底部输入工具条 -->
+  <view class="ai-composer" wx:if="{{chat}}">
+    <view class="tool-btn" bindtap="tapVoice">
+      <image class="ico-sm" src="{{icoMic}}" mode="aspectFit" />
+      <text>语音</text>
+    </view>
+    <input class="chat-input" value="{{inputText}}" bindinput="onInput" confirm-type="send" bindconfirm="sendText" placeholder="{{chat.placeholder}}" />
+    <view class="tool-btn" bindtap="tapPhoto">
+      <image class="ico-sm" src="{{icoCamera}}" mode="aspectFit" />
+      <text>药盒</text>
+    </view>
+    <view class="send-btn" bindtap="sendText">发送</view>
+  </view>
+
+  <tabbar role="patient" current="ai" />
+</view>

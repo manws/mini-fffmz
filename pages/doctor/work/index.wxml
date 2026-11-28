@@ -1,0 +1,193 @@
+<view class="page theme-doctor">
+  <block wx:if="{{data}}">
+    <doc-header staff="{{data.staff}}" staffRole="{{data.staffRole}}" staffList="{{data.staffList}}" subtitle="风险分级与随访协同工作台" bind:changed="load" />
+
+    <view class="hero hero-doc">
+      <view class="hero-kicker">临床质控中心</view>
+      <view class="hero-title">今日随访与预警总览</view>
+      <view class="hero-sub tnum">基准日期 {{data.today}} · 可见档案 {{data.summary.visibleCount}} 人</view>
+      <view class="kpi-row">
+        <view class="kpi-box">
+          <view class="kpi-num">{{data.summary.managingCount}}</view>
+          <view class="kpi-lab">在管患者</view>
+        </view>
+        <view class="kpi-box">
+          <view class="kpi-num">{{data.unreadAlerts}}</view>
+          <view class="kpi-lab">开放异常</view>
+        </view>
+        <view class="kpi-box">
+          <view class="kpi-num">{{data.summary.myTodoCount}}</view>
+          <view class="kpi-lab">我的待办</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 四级风险分层预警卡片 -->
+    <view class="card">
+      <view class="sec">
+        <view class="sec-title">四级风险分层预警</view>
+        <view class="meta" style="margin-top:0">点卡片按等级筛选</view>
+      </view>
+      <view class="grid-4">
+        <view
+          class="lv-box {{index === 0 ? 'lv-box-red' : index === 1 ? 'lv-box-amber' : index === 2 ? 'lv-box-blue' : 'lv-box-gray'}}"
+          wx:for="{{data.levelCounts}}"
+          wx:key="level"
+          data-lv="{{item.level}}"
+          bindtap="goAlertsByLevel"
+        >
+          <view class="lv-num tnum">{{item.count}}</view>
+          <view class="lv-lab">{{item.level}}</view>
+        </view>
+      </view>
+
+      <block wx:if="{{data.topAlerts && data.topAlerts.length}}">
+        <view class="divider"></view>
+        <view class="field-label">优先处置队列</view>
+        <view class="task urgent-task" wx:for="{{data.topAlerts}}" wx:key="id" data-id="{{item.id}}" bindtap="goAlertDetail">
+          <view class="between">
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.level === '立即就医' ? 'chip-red' : item.level === '当日评估' ? 'chip-amber' : 'chip-blue'}}">{{item.level}}</text>
+              <text class="name">{{item.patientName}}</text>
+            </view>
+            <text class="meta tnum" style="margin-top:0">期限 {{item.deadline}}</text>
+          </view>
+          <view class="muted" style="margin-top:8rpx">{{item.trigger}}</view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 6类重点关注提醒 -->
+    <view class="card">
+      <view class="sec">
+        <view class="sec-title">六类关键质控巡检</view>
+        <view class="meta" style="margin-top:0">点患者直达处置页</view>
+      </view>
+      <view class="rem-block {{item.items.length > 0 ? 'rem-active' : 'rem-empty'}}" wx:for="{{data.reminders}}" wx:key="k">
+        <view class="between">
+          <view class="rem-title">{{item.k}}</view>
+          <text class="chip tnum {{item.items.length > 0 ? 'chip-amber' : 'chip-green'}}">{{item.items.length > 0 ? item.items.length + ' 项待跟进' : '✓ 正常'}}</text>
+        </view>
+        <view class="choice" wx:if="{{item.items.length}}" style="margin-top:12rpx">
+          <view
+            class="rem-pill"
+            wx:for="{{item.items}}"
+            wx:for-item="pt"
+            wx:key="index"
+            data-page="{{pt.targetPage}}"
+            data-pid="{{pt.pidParam}}"
+            data-tab="{{pt.tabParam}}"
+            bindtap="tapReminder"
+          >
+            <text class="rem-pt-name">{{pt.patientName}}</text>
+            <text class="rem-pt-sub">{{pt.text}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 任务列表（我的 / 团队 / 超窗） -->
+    <view class="card">
+      <view class="sec">
+        <view class="sec-title">随访与协助任务池（涉及 {{data.taskPatientCount}} 人）</view>
+      </view>
+      <view class="seg">
+        <view class="seg-item {{taskTab === item ? 'on' : ''}}" wx:for="{{taskTabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickTaskTab">
+          {{item}}
+        </view>
+      </view>
+
+      <view wx:if="{{!data.tasks.length}}" class="empty">当前筛选下无待办任务</view>
+      <view class="task {{item.stateText === '超窗' ? 'task-overdue' : 'task-normal'}}" wx:for="{{data.tasks}}" wx:key="id">
+        <view class="between">
+          <view class="row" style="gap:10rpx" data-pid="{{item.pid}}" bindtap="goPatient">
+            <text class="name" style="color:#1d4ed8">{{item.patientName}}</text>
+            <text class="chip {{item.stateText === '超窗' ? 'chip-red' : 'chip-blue'}}">{{item.stateText}}</text>
+          </view>
+          <text class="meta" style="margin-top:0">负责 {{item.owner}}</text>
+        </view>
+        <view class="body-text" style="font-weight:600;margin-top:10rpx">{{item.title}}</view>
+        <view class="meta tnum">窗口 {{item.wsMd}} 至 {{item.weMd}} · {{item.type}}</view>
+        <view class="meta" style="color:#b45309" wx:if="{{item.progress || item.reason}}">进展：{{item.progress || item.reason}}</view>
+
+        <view class="choice" style="margin-top:16rpx;padding-top:12rpx;border-top:1rpx solid #edf2f7">
+          <view class="pill-btn" data-pid="{{item.pid}}" bindtap="goPatient">档案</view>
+          <view wx:if="{{!item.isMine}}" class="pill-btn" data-pid="{{item.pid}}" data-tid="{{item.id}}" bindtap="claimTask">领取</view>
+          <view class="pill-btn" data-s="transfer" data-idx="{{index}}" bindtap="openTaskSheet">转交</view>
+          <view class="pill-btn" data-s="contact" data-idx="{{index}}" bindtap="openTaskSheet">联系记录</view>
+          <view class="pill-btn" style="background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;font-weight:700" data-s="progress" data-idx="{{index}}" bindtap="openTaskSheet">更新进度</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title">
+            {{sheet === 'transfer' ? '转交任务与交接说明' : sheet === 'contact' ? '登记联系记录' : '更新任务执行状态'}}
+          </view>
+          <view class="sheet-sub" wx:if="{{curTask}}">{{curTask.patientName}} · {{curTask.title}}</view>
+        </view>
+        <view class="sheet-close" bindtap="closeSheet">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <block wx:if="{{sheet === 'transfer'}}">
+          <view class="field">
+            <view class="field-label">转交给团队成员</view>
+            <picker range="{{data.staffList}}" range-key="name" value="{{toIdx}}" data-k="toIdx" bindchange="onPicker">
+              <view class="input">{{data.staffList[toIdx].name}}（{{data.staffList[toIdx].role}}）</view>
+            </picker>
+          </view>
+          <view class="field">
+            <view class="field-label">交接说明</view>
+            <textarea class="textarea" placeholder="请说明需对方跟进的重点事项" value="{{note}}" data-k="note" bindinput="onField" />
+          </view>
+        </block>
+
+        <block wx:elif="{{sheet === 'contact'}}">
+          <view class="grid-3">
+            <view class="field">
+              <view class="field-label">方式</view>
+              <picker range="{{contactMethods}}" value="{{methodIdx}}" data-k="methodIdx" bindchange="onPicker">
+                <view class="input">{{contactMethods[methodIdx]}}</view>
+              </picker>
+            </view>
+            <view class="field">
+              <view class="field-label">结果</view>
+              <picker range="{{contactResults}}" value="{{resultIdx}}" data-k="resultIdx" bindchange="onPicker">
+                <view class="input">{{contactResults[resultIdx]}}</view>
+              </picker>
+            </view>
+            <view class="field">
+              <view class="field-label">时长(分)</view>
+              <input class="input tnum" type="number" value="{{minutes}}" data-k="minutes" bindinput="onField" />
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label">沟通纪要</view>
+            <textarea class="textarea" placeholder="记录核实情况与医嘱传达结果" value="{{note}}" data-k="note" bindinput="onField" />
+          </view>
+        </block>
+
+        <block wx:else>
+          <view class="field">
+            <view class="field-label">变更任务状态</view>
+            <picker range="{{progStates}}" value="{{progIdx}}" data-k="progIdx" bindchange="onPicker">
+              <view class="input">{{progStates[progIdx]}}</view>
+            </picker>
+          </view>
+          <view class="field">
+            <view class="field-label">处理说明 / 无法完成原因</view>
+            <textarea class="textarea" placeholder="填写处理结果或原因说明" value="{{note}}" data-k="note" bindinput="onField" />
+          </view>
+        </block>
+
+        <button class="btn btn-doc btn-block" bindtap="submitSheet">保存并记录时间线</button>
+      </view>
+    </view>
+  </view>
+
+  <tabbar role="doctor" current="work" />
+</view>

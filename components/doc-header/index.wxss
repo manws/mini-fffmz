@@ -1,0 +1,81 @@
+.doc-bar {
+  background: #ffffff;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 22rpx;
+  padding: 18rpx 22rpx;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  box-shadow: 0 2rpx 12rpx rgba(13, 37, 61, 0.03);
+}
+
+.doc-avatar {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 18rpx;
+  background: #0d253d;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.doc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.doc-title {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #0d253d;
+}
+
+.doc-role {
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  background: #eff6ff;
+  border: 1rpx solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+.doc-sub {
+  font-size: 22rpx;
+  color: #64748d;
+  margin-top: 4rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.doc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 20rpx;
+  border-radius: 999rpx;
+  background: #f0f7ff;
+  border: 1rpx solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 23rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.doc-ico {
+  width: 28rpx;
+  height: 28rpx;
+  display: block;
+}

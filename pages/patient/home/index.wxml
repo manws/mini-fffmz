@@ -1,0 +1,425 @@
+<view class="page theme-patient {{home && home.elder ? 'elder' : ''}}">
+  <view class="loading" wx:if="{{loading}}">加载中…</view>
+
+  <block wx:if="{{!loading && home}}">
+    <!-- 常驻顶部患者/回答者状态条 -->
+    <view class="top-strip">
+      <view class="strip-avatar">{{home.patient ? home.patient.name[0] : home.sessionUser[0]}}</view>
+      <view class="grow" bindtap="openPatientSheet">
+        <view class="row" style="gap:10rpx">
+          <text class="name">{{home.patient ? home.patient.name : home.sessionUser}}</text>
+          <text class="chip chip-teal tnum" wx:if="{{home.patient}}">{{home.patient.d0 ? 'D' + home.patient.dayIndex : '待入组'}}</text>
+          <text class="link" wx:if="{{home.managedPatients.length > 1}}">切换 ▾</text>
+        </view>
+        <view class="top-strip-sub" wx:if="{{home.patient}}">回答者 {{home.patient.answerer}} · {{home.patient.code}}</view>
+        <view class="top-strip-sub" wx:else>当前微信 {{home.sessionUser}}（未绑定档案）</view>
+      </view>
+      <view class="row" style="gap:10rpx">
+        <view class="pill-btn {{home.elder ? 'active' : ''}}" bindtap="toggleElder">Aa大字</view>
+        <view class="pill-btn notice-pill" wx:if="{{home.patient}}" bindtap="goNotices">
+          <image class="ico-sm" src="{{icoBell}}" mode="aspectFit" />
+          <text wx:if="{{home.unreadCount}}" class="notice-dot tnum">{{home.unreadCount}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 1. 新用户欢迎模式 -->
+    <block wx:if="{{home.mode === 'welcome'}}">
+      <view class="hero hero-patient">
+        <view class="hero-kicker">宣武医院神经内科</view>
+        <view class="hero-title">卒中防复发随访管理</view>
+        <view class="hero-sub">90天个体化康复追踪，目标清晰、异常即时响应、支持家属协同代填。</view>
+      </view>
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:12rpx">开始使用</view>
+        <view class="muted">当前身份「{{home.sessionUser}}」尚未关联管理档案。请在门诊工作人员指导下扫码建档。</view>
+        <button class="btn btn-primary btn-block" bindtap="goEnroll">门诊扫码建档（本人 / 家属代办）</button>
+      </view>
+      <view class="card" wx:if="{{home.users && home.users.length}}">
+        <view class="sec-title" style="margin-bottom:12rpx">或切换演示身份体验</view>
+        <view class="person" wx:for="{{home.users}}" wx:key="user" data-user="{{item.user}}" bindtap="selectDemoUser">
+          <view class="avatar">{{item.user[0]}}</view>
+          <view class="grow">
+            <view class="row" style="gap:10rpx">
+              <text class="name">{{item.user}}</text>
+              <text class="chip">{{item.role}}</text>
+            </view>
+            <view class="meta">{{item.desc}}</view>
+          </view>
+          <text class="link">进入 ›</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- 2. 待确认入组模式 -->
+    <block wx:elif="{{home.mode === 'pending'}}">
+      <view class="tip-banner">
+        <view style="font-weight:700;font-size:27rpx">档案待医生确认正式入组</view>
+        <view style="margin-top:6rpx">已在门诊扫码建档（{{home.pendingInfo.scanAt}}）。完成下方准备后，医生将核定目标并生成 90 天计划。</view>
+      </view>
+
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:16rpx">入组准备进度</view>
+        <view class="pend-step" wx:for="{{home.pendingInfo.steps}}" wx:key="label">
+          <view class="pend-idx {{item.done ? 'done' : ''}}">{{item.done ? '✓' : index + 1}}</view>
+          <view class="grow {{item.done ? 'name' : 'muted'}}" style="font-size:26rpx">{{item.label}}</view>
+          <text class="chip {{item.done ? 'chip-green' : 'chip-gray'}}">{{item.done ? '已完成' : '待办'}}</text>
+        </view>
+        <view class="grid-2" style="margin-top:22rpx">
+          <button class="btn btn-primary btn-block" style="margin-top:0" bindtap="goBaselineChat">AI 补齐基线</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="openTeachingSheet">使用教学</button>
+        </view>
+      </view>
+
+      <view class="big-row">
+        <view class="big-btn big-danger" bindtap="goDiscomfort">
+          <view class="big-ico-wrap"><image class="ico-lg" src="{{icoUrgent}}" mode="aspectFit" /></view>
+          <view class="grow">
+            <view>我有不舒服</view>
+            <view class="big-sub">新发症状分流指引</view>
+          </view>
+        </view>
+        <view class="big-btn big-help" bindtap="goHelp">
+          <view class="big-ico-wrap"><image class="ico-lg" src="{{icoHelp}}" mode="aspectFit" /></view>
+          <view class="grow">
+            <view>需要帮助</view>
+            <view class="big-sub">代填或联系团队</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 3. 正式管理中首页 -->
+    <block wx:else>
+      <view class="hero hero-patient">
+        <view class="between">
+          <view class="hero-kicker">{{home.progress.stage}}</view>
+          <view class="hero-kicker tnum">第 {{home.progress.day}} / 90 天</view>
+        </view>
+        <view class="prog-track">
+          <view class="prog-fill" style="width: {{home.progress.pct}}%"></view>
+        </view>
+        <view class="stats">
+          <view class="stat">
+            <view class="stat-n" style="font-size:28rpx">{{home.progress.doctor}}</view>
+            <view class="stat-k">主责医生</view>
+          </view>
+          <view class="stat">
+            <view class="stat-n" style="font-size:28rpx">{{home.progress.student}}</view>
+            <view class="stat-k">随访学生</view>
+          </view>
+          <view class="stat" bindtap="goPlan">
+            <view class="stat-n" style="font-size:28rpx">
+              {{home.progress.planVersion ? 'v' + home.progress.planVersion + ' 方案' : '待发布'}}
+              <text wx:if="{{home.progress.planUnread}}" class="new-badge">新</text>
+            </view>
+            <view class="stat-k">个人计划 ›</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="tip-banner" wx:if="{{home.progress.paused || home.progress.exited}}">
+        当前状态为「{{home.patient.status}}」，仍可查看记录并在出现不适时反馈。
+      </view>
+
+      <!-- 常驻紧急与求助双行动卡 -->
+      <view class="big-row">
+        <view class="big-btn big-danger" bindtap="goDiscomfort">
+          <view class="big-ico-wrap"><image class="ico-lg" src="{{icoUrgent}}" mode="aspectFit" /></view>
+          <view class="grow">
+            <view>我有不舒服</view>
+            <view class="big-sub">卒中警示与分流</view>
+          </view>
+        </view>
+        <view class="big-btn big-help" bindtap="goHelp">
+          <view class="big-ico-wrap"><image class="ico-lg" src="{{icoHelp}}" mode="aspectFit" /></view>
+          <view class="grow">
+            <view>需要帮助</view>
+            <view class="big-sub">代填或预约回电</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 离线未提交草稿 -->
+      <view class="card draft-card" wx:if="{{home.drafts && home.drafts.length}}">
+        <view class="sec">
+          <view class="sec-title" style="color:#92400e">离线待发草稿（{{home.drafts.length}}）</view>
+          <view class="meta">弱网已暂存本机</view>
+        </view>
+        <view class="task" style="background:#ffffff" wx:for="{{home.drafts}}" wx:key="id">
+          <view class="between">
+            <view class="grow">
+              <view class="name" style="font-size:26rpx">{{item.label}}</view>
+              <view class="meta">保存于 {{item.time}}</view>
+            </view>
+            <view class="row" style="gap:12rpx">
+              <view class="pill-btn active" data-id="{{item.id}}" bindtap="retryDraft">重发</view>
+              <view class="pill-btn" data-id="{{item.id}}" bindtap="deleteDraft">删除</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 待处理异常提醒 -->
+      <view class="card alert-card" wx:if="{{home.openAlerts && home.openAlerts.length}}">
+        <view class="sec">
+          <view class="sec-title" style="color:#b91c1c">需关注的健康预警（{{home.openAlerts.length}}）</view>
+        </view>
+        <view class="task alert-item" wx:for="{{home.openAlerts}}" wx:key="id">
+          <view class="between">
+            <text class="chip {{item.lvClass === 'lv-now' ? 'chip-red' : item.lvClass === 'lv-today' ? 'chip-amber' : 'chip-blue'}}">{{item.level}}</text>
+            <text class="chip {{item.stChip}}">{{item.status}}</text>
+          </view>
+          <view class="name" style="margin-top:12rpx;font-size:27rpx">{{item.trigger}}</view>
+          <view wx:if="{{item.opinion}}" class="info-banner" style="margin-top:12rpx;margin-bottom:0">
+            医生意见：{{item.opinion}}
+          </view>
+          <view class="between" style="margin-top:14rpx;padding-top:12rpx;border-top:1rpx solid #edf2f7">
+            <text class="meta">跟进 {{item.owner}} · 期限 {{item.deadline}}</text>
+            <text class="link" data-id="{{item.id}}" bindtap="openAlertGuide">查看指引并回传 ›</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 今日任务 -->
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">今日待办（{{home.todayTasks.length}}）</view>
+          <view class="pill-btn active" bindtap="speakTasks">
+            <image class="ico-sm" src="{{icoSpeaker}}" mode="aspectFit" />
+            <text>朗读</text>
+          </view>
+        </view>
+        <view wx:if="{{!home.todayTasks.length}}" class="empty">今日计划任务已全部完成，可在下方随时主动记录</view>
+        <view class="task task-accent" wx:for="{{home.todayTasks}}" wx:key="id">
+          <view class="between">
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.type === '医生补问' ? 'chip-violet' : 'chip-teal'}}">{{item.type}}</text>
+              <text class="meta tnum">窗口至 {{item.we}}</text>
+            </view>
+            <text class="chip {{item.stChip}}" wx:if="{{item.status === '暂时无法完成'}}">暂无法完成</text>
+          </view>
+          <view class="task-title name" style="margin-top:12rpx">{{item.title}}</view>
+          <view class="meta" wx:if="{{item.links && item.links.length}}">已关联记录：{{item.links}}</view>
+          <view class="meta" style="color:#b45309" wx:if="{{item.reason}}">说明：{{item.reason}}</view>
+          <view class="row" style="gap:14rpx;margin-top:16rpx">
+            <button class="btn btn-primary grow" data-id="{{item.id}}" bindtap="handleTaskGo">{{item.btnText}}</button>
+            <button class="btn btn-ghost" data-id="{{item.id}}" bindtap="openUnableSheet">遇困反馈</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 我的目标 2x2 Bento -->
+      <view class="card" wx:if="{{home.targetsCard}}">
+        <view class="sec">
+          <view class="sec-title">控制目标对照</view>
+          <view class="link" bindtap="goPlan">完整方案 ›</view>
+        </view>
+        <view class="target-grid">
+          <view class="target-box">
+            <view class="between"><text class="meta" style="margin-top:0">家庭血压</text><text class="chip {{home.targetsCard.homeChip}}">{{home.targetsCard.homeStatus}}</text></view>
+            <view class="target-val tnum">{{home.targetsCard.homeValue}}</view>
+            <view class="target-ref tnum">目标 {{home.targetsCard.homeTarget}}</view>
+          </view>
+          <view class="target-box">
+            <view class="between"><text class="meta" style="margin-top:0">诊室血压</text><text class="chip {{home.targetsCard.officeChip}}">{{home.targetsCard.officeStatus}}</text></view>
+            <view class="target-val tnum">{{home.targetsCard.officeValue === '—' ? '待测' : home.targetsCard.officeValue}}</view>
+            <view class="target-ref tnum">目标 {{home.targetsCard.officeTarget}}</view>
+          </view>
+          <view class="target-box">
+            <view class="between"><text class="meta" style="margin-top:0">LDL-C 血脂</text><text class="chip {{home.targetsCard.ldlChip}}">{{home.targetsCard.ldlStatus}}</text></view>
+            <view class="target-val tnum">{{home.targetsCard.ldlValue}}</view>
+            <view class="target-ref tnum">{{home.targetsCard.ldlTarget}}</view>
+          </view>
+          <view class="target-box" wx:if="{{home.targetsCard.hba1cShow}}">
+            <view class="between"><text class="meta" style="margin-top:0">糖化血红蛋白</text><text class="chip {{home.targetsCard.hba1cChip}}">{{home.targetsCard.hba1cStatus}}</text></view>
+            <view class="target-val tnum">{{home.targetsCard.hba1cValue}}</view>
+            <view class="target-ref tnum">目标 {{home.targetsCard.hba1cTarget}}</view>
+          </view>
+        </view>
+        <view class="safe-floor tnum">
+          安全下限：收缩压不低于 {{home.targetsCard.lowerS}} mmHg {{home.targetsCard.note ? '· ' + home.targetsCard.note : ''}}
+        </view>
+      </view>
+
+      <!-- 主动提交 2x3 图标化 Bento -->
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">日常记录与上传</view>
+          <view class="meta" style="margin-top:0">非计划日也可随时记录</view>
+        </view>
+        <view class="cat-grid">
+          <view class="cat-tile" wx:for="{{submitCats}}" wx:key="k" data-k="{{item.k}}" bindtap="goMeasureCat">
+            <view class="cat-ico-box {{item.tone}}">
+              <image class="ico" src="{{item.ico}}" mode="aspectFit" />
+            </view>
+            <view class="cat-title">{{item.label}}</view>
+            <view class="cat-sub">{{item.sub}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 近期安排 -->
+      <view class="card" wx:if="{{home.upcomingTasks && home.upcomingTasks.length}}">
+        <view class="sec">
+          <view class="sec-title">近期随访排程</view>
+        </view>
+        <view class="upcoming-row" wx:for="{{home.upcomingTasks}}" wx:key="id">
+          <text class="chip chip-gray tnum">{{item.ws}}</text>
+          <text class="grow upcoming-title">{{item.title}}</text>
+          <text class="chip chip-teal">{{item.type}}</text>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 底部弹窗区 -->
+  <view class="sheet-mask" wx:if="{{sheetType}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <!-- 1. 切换当前患者 -->
+      <block wx:if="{{sheetType === 'patientSwitch'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">切换当前患者</view>
+            <view class="sheet-sub">切换后提交的数据自动归属所选患者</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="person" wx:for="{{home.managedPatients}}" wx:key="id" data-id="{{item.id}}" bindtap="selectPatient">
+            <view class="avatar {{item.active ? 'avatar-patient on' : ''}}">{{item.name[0]}}</view>
+            <view class="grow">
+              <view class="name">{{item.name}}</view>
+              <view class="meta">{{item.code}} · 我是 {{item.answerer}}</view>
+            </view>
+            <text class="chip {{item.active ? 'chip-teal' : ''}}">{{item.status}}</text>
+          </view>
+          <view class="tip-banner" style="margin-top:16rpx;margin-bottom:0" wx:if="{{home.draftCount > 0}}">
+            当前患者名下有 {{home.draftCount}} 条未提交草稿，切换患者不会串档。
+          </view>
+        </view>
+      </block>
+
+      <!-- 2. 暂时无法完成 -->
+      <block wx:elif="{{sheetType === 'unable'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">遇困或暂时无法完成</view>
+            <view class="sheet-sub">{{activeTask.title}}</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">请选择原因</view>
+            <view class="choice">
+              <view class="choice-item {{unableReason === item ? 'on' : ''}}" wx:for="{{unableReasons}}" wx:key="*this" data-v="{{item}}" bindtap="pickUnableReason">
+                {{item}}
+              </view>
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label">补充说明（可选）</view>
+            <input class="input" value="{{unableNote}}" bindinput="onUnableNote" placeholder="可补充具体困难" />
+          </view>
+          <view class="muted">提交后任务保留，{{activeTask.owner}} 会跟进协助；如选「身体不适」将自动进入症状上报。</view>
+          <button class="btn btn-primary btn-block" bindtap="submitUnable">提交原因</button>
+        </view>
+      </block>
+
+      <!-- 3. 节点随访面板 -->
+      <block wx:elif="{{sheetType === 'node'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">{{activeTask.node}} 阶段随访</view>
+            <view class="sheet-sub">{{activeTask.title}}</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <button class="btn btn-primary btn-block" style="margin-top:0" bindtap="nodeToAi">AI 阶段随访对话</button>
+          <view class="grid-2" style="margin-top:16rpx">
+            <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="nodeToExp">体验访谈</button>
+            <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="nodeToReport">上传检验报告</button>
+          </view>
+          <view class="grid-2" style="margin-top:16rpx">
+            <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="nodeToBP">记录家庭血压</button>
+            <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="nodeBookVisit">预约门诊补访</button>
+          </view>
+          <view class="meta" style="margin-top:16rpx">规范诊室血压、标准 mRS 等由团队在门诊或电话完成，您提交的资料会自动关联到本节点。</view>
+        </view>
+      </block>
+
+      <!-- 4. 复查与报告进度面板 -->
+      <block wx:elif="{{sheetType === 'recheck'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">{{activeTask.title}}</view>
+            <view class="sheet-sub">计划日期 {{activeTask.planDate}}（窗口 {{activeTask.ws}} 至 {{activeTask.we}}）</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-v="已预约" bindtap="markRecheck">已预约检查</button>
+          <button class="btn btn-ghost btn-block" data-v="已检查待取报告" bindtap="markRecheck">已检查，等待取报告</button>
+          <button class="btn btn-primary btn-block" bindtap="nodeToReport">拍照上传检查结果</button>
+        </view>
+      </block>
+
+      <!-- 5. 回复医生补问 -->
+      <block wx:elif="{{sheetType === 'reply'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">回复医生补问</view>
+            <view class="sheet-sub">{{activeTask.title}}</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">快捷回复</view>
+            <view class="choice">
+              <view class="choice-item {{replyQuick === item ? 'on' : ''}}" wx:for="{{replyQuicks}}" wx:key="*this" data-v="{{item}}" bindtap="pickReplyQuick">
+                {{item}}
+              </view>
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label">详细回复</view>
+            <textarea class="textarea" value="{{replyAnswer}}" bindinput="onReplyAnswer" placeholder="请尽量写清次数、时间、当时的情况" />
+          </view>
+          <button class="btn btn-primary btn-block" bindtap="submitReply">发送回复</button>
+        </view>
+      </block>
+
+      <!-- 6. 使用教学三步弹窗 -->
+      <block wx:elif="{{sheetType === 'teaching'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">使用教学</view>
+            <view class="sheet-sub">三步快速熟悉小程序核心功能</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="task">
+            <view class="name">1. 示范提交一次血压</view>
+            <view class="muted" style="margin-top:6rpx">示范数据单独标记为教学数据，不进入正式记录和评价。</view>
+            <button class="btn btn-primary btn-block" bindtap="startDemoBP">开始示范提交</button>
+          </view>
+          <view class="task">
+            <view class="name">2. 查看个人计划</view>
+            <view class="muted" style="margin-top:6rpx">首页「控制目标对照 → 完整方案」可查看目标与用药，并反馈看明白或已开始执行。</view>
+          </view>
+          <view class="task">
+            <view class="name">3. 不适反馈与求助</view>
+            <view class="muted" style="margin-top:6rpx">红色「我有不舒服」反馈新症状；蓝色「需要帮助」可请人代填或联系团队。</view>
+          </view>
+          <button class="btn btn-ghost btn-block" bindtap="finishTeaching">我已找到这些入口，完成教学</button>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <tabbar role="patient" current="home" />
+</view>

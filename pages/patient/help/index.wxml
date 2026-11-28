@@ -1,0 +1,68 @@
+<view class="page page-sub theme-patient {{mine && mine.top && mine.top.elder ? 'elder' : ''}}">
+  <view class="top-strip" wx:if="{{mine && mine.top}}">
+    <view class="grow">
+      <view class="name" style="font-size:28rpx">{{mine.top.patient ? mine.top.patient.name : mine.top.sessionUser}} · 需要帮助</view>
+      <view class="top-strip-sub">遇到任何操作困难，团队都会协助您完成</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="field">
+      <view class="field-label">您遇到了什么问题？</view>
+      <view class="choice">
+        <view class="choice-item {{kind === item ? 'on' : ''}}" wx:for="{{kinds}}" wx:key="*this" data-v="{{item}}" bindtap="pickKind">
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view class="info-banner" wx:if="{{kind === '看不清文字'}}">
+      <view class="between">
+        <view class="grow">可立即开启「大字高对比模式」放大全站字号</view>
+        <view class="btn btn-primary" style="padding:10rpx 20rpx;font-size:24rpx" bindtap="enableElderNow">开启大字</view>
+      </view>
+    </view>
+
+    <view class="field" wx:if="{{kind === '请人代填'}}">
+      <view class="field-label">选择代填人</view>
+      <view class="choice">
+        <view
+          class="choice-item {{who === (item.name + '（' + item.relation + '）') ? 'on' : ''}}"
+          wx:for="{{mine.proxyCandidates}}"
+          wx:key="id"
+          data-v="{{item.name}}（{{item.relation}}）"
+          bindtap="pickWho"
+        >
+          {{item.name}}（{{item.relation}}）
+        </view>
+        <view class="choice-item {{who === '工作人员电话代填' ? 'on' : ''}}" data-v="工作人员电话代填" bindtap="pickWho">
+          工作人员电话代填
+        </view>
+      </view>
+    </view>
+
+    <block wx:if="{{kind === '请团队联系'}}">
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">联系事由</view>
+          <picker range="{{topics}}" value="{{topicIdx}}" bindchange="onTopic">
+            <view class="input">{{topics[topicIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">方便接听电话时段</view>
+          <picker range="{{slots}}" value="{{slotIdx}}" bindchange="onSlot">
+            <view class="input">{{slots[slotIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+    </block>
+
+    <view class="field">
+      <view class="field-label">补充说明（选填）</view>
+      <textarea class="textarea" placeholder="如：家里血压计坏了，或者希望周三上午打电话教我传化验单" value="{{note}}" bindinput="onNote" />
+    </view>
+
+    <button class="btn btn-primary btn-block" loading="{{submitting}}" bindtap="submit">提交求助（同步至医生工作台）</button>
+  </view>
+</view>

@@ -1,0 +1,28 @@
+.lv-card {
+  border-radius: 18rpx;
+  padding: 18rpx 10rpx;
+  text-align: center;
+  border: 2rpx solid #e3e8ee;
+  transition: transform 0.12s ease;
+}
+
+.lv-card:active {
+  transform: scale(0.96);
+}
+
+.lv-card.on {
+  border-color: #0d253d;
+  box-shadow: 0 4rpx 12rpx rgba(13, 37, 61, 0.12);
+}
+
+.lv-n {
+  font-size: 36rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lv-t {
+  font-size: 21rpx;
+  font-weight: 600;
+  margin-top: 4rpx;
+}

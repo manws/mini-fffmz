@@ -1,0 +1,67 @@
+<view class="page theme-doctor">
+  <block wx:if="{{data}}">
+    <doc-header staff="{{data.staff}}" staffRole="{{data.staffRole}}" staffList="{{data.staffList}}" subtitle="患者队列管理（共 {{data.list.length}} 人）" bind:changed="load" />
+
+    <view class="card" style="padding:24rpx">
+      <view class="search-bar">
+        <image class="ico-sm" src="{{icoSearch}}" mode="aspectFit" />
+        <input class="search-inp" placeholder="搜索姓名 / 研究编号 / 诊断" value="{{keyword}}" bindinput="onSearch" />
+        <view wx:if="{{keyword}}" class="pill-btn" bindtap="clearSearch">清空</view>
+      </view>
+      <view class="choice" style="margin-top:16rpx">
+        <view
+          class="choice-item {{status === item ? 'on' : ''}}"
+          wx:for="{{data.statusOptions}}"
+          wx:key="*this"
+          data-v="{{item}}"
+          bindtap="pickStatus"
+        >
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!data.list.length}}" class="card empty">未匹配到符合条件的患者</view>
+
+    <view
+      class="card pt-card"
+      wx:for="{{data.list}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      data-raw="{{item.rawStatus}}"
+      bindtap="tapPatient"
+    >
+      <view class="row" style="gap:18rpx;align-items:flex-start">
+        <view class="avatar {{item.topAlertLevel ? 'avatar-alert' : ''}}">{{item.name[0]}}</view>
+        <view class="grow">
+          <view class="between">
+            <view class="row" style="gap:10rpx">
+              <view class="name" style="font-size:30rpx">{{item.name}}</view>
+              <text class="meta tnum" style="margin-top:0">{{item.gender}} · {{item.age}}岁</text>
+            </view>
+            <text class="chip {{item.statusChip}}">{{item.statusText}}</text>
+          </view>
+          <view class="meta tnum">{{item.code}}</view>
+        </view>
+      </view>
+
+      <view class="diag-box">{{item.diagnosis}}</view>
+
+      <view class="choice" style="margin-top:14rpx">
+        <text class="chip chip-blue tnum" wx:if="{{item.dayIndex !== null}}">D{{item.dayIndex}}（入组 {{item.d0Md}}）</text>
+        <text class="chip chip-gray">医生 {{item.team.doctor}} / 学生 {{item.team.student}}</text>
+        <text class="chip chip-red" wx:if="{{item.topAlertLevel}}">异常：{{item.topAlertLevel}}</text>
+      </view>
+
+      <view class="between" style="margin-top:16rpx;padding-top:14rpx;border-top:1rpx solid #edf2f7">
+        <view class="meta" style="margin-top:0">备份医生 {{item.team.backup}}</view>
+        <view wx:if="{{item.rawStatus === '待确认'}}" class="pill-btn" style="background:#fef3c7;border-color:#fde68a;color:#b45309;font-weight:700" catchtap="goEnrollDirect" data-id="{{item.id}}">
+          去完成入组确认 ›
+        </view>
+        <view wx:else class="link">进入全息档案 ›</view>
+      </view>
+    </view>
+  </block>
+
+  <tabbar role="doctor" current="patients" />
+</view>

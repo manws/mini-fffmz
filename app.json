@@ -1,0 +1,38 @@
+{
+  "pages": [
+    "pages/login/index",
+    "pages/patient/home/index",
+    "pages/patient/ai/index",
+    "pages/patient/records/index",
+    "pages/patient/mine/index",
+    "pages/patient/enroll/index",
+    "pages/patient/guide/index",
+    "pages/patient/plan/index",
+    "pages/patient/notices/index",
+    "pages/patient/measure/index",
+    "pages/patient/discomfort/index",
+    "pages/patient/help/index",
+    "pages/doctor/work/index",
+    "pages/doctor/patients/index",
+    "pages/doctor/patient/index",
+    "pages/doctor/alerts/index",
+    "pages/doctor/alert/index",
+    "pages/doctor/follow/index",
+    "pages/doctor/evalcard/index",
+    "pages/doctor/eval/index",
+    "pages/doctor/enroll/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0f766e",
+    "navigationBarTitleText": "卒中防复发",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f3f6f8",
+    "backgroundTextStyle": "dark"
+  },
+  "usingComponents": {
+    "tabbar": "/components/tabbar/index",
+    "doc-header": "/components/doc-header/index"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

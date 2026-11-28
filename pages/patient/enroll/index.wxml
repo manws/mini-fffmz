@@ -1,0 +1,166 @@
+<view class="page page-sub theme-patient">
+  <view class="card">
+    <view class="step-bar">
+      <view class="step-dot {{index <= step ? 'on' : ''}}" wx:for="{{steps}}" wx:key="*this">
+        <view class="step-line"></view>
+        <view class="step-txt">{{item}}</view>
+      </view>
+    </view>
+
+    <!-- Step 0: 身份核对 -->
+    <block wx:if="{{step === 0}}">
+      <view class="info-banner">已识别门诊二维码：宣武医院神经内科 · 卒中防复发门诊（张医生团队）</view>
+      <view class="field">
+        <view class="field-label">办理方式</view>
+        <view class="choice">
+          <view class="choice-item {{mode === '本人办理' ? 'on' : ''}}" data-v="本人办理" bindtap="pickMode">本人办理</view>
+          <view class="choice-item {{mode === '代他人办理' ? 'on' : ''}}" data-v="代他人办理" bindtap="pickMode">代他人办理</view>
+        </view>
+      </view>
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">患者姓名（与身份证一致）</view>
+          <input class="input" value="{{name}}" data-k="name" bindinput="onInput" placeholder="请输入姓名" />
+        </view>
+        <view class="field">
+          <view class="field-label">性别</view>
+          <view class="choice">
+            <view class="choice-item {{gender === '男' ? 'on' : ''}}" data-v="男" bindtap="pickGender">男</view>
+            <view class="choice-item {{gender === '女' ? 'on' : ''}}" data-v="女" bindtap="pickGender">女</view>
+          </view>
+        </view>
+      </view>
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">出生日期（查重依据）</view>
+          <picker mode="date" value="{{birth}}" end="2026-11-28" bindchange="onBirth">
+            <view class="input">{{birth || '点击选择日期'}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">联系电话</view>
+          <input class="input" type="number" maxlength="11" value="{{phone}}" data-k="phone" bindinput="onInput" placeholder="用于团队联系" />
+        </view>
+      </view>
+
+      <view class="tip-banner" wx:if="{{duplicate}}">
+        <view style="font-weight:700">已存在同名同生日档案：{{duplicate.code}}（{{duplicate.status}}），不会重复建档。</view>
+        <button wx:if="{{mode === '代他人办理'}}" class="btn btn-primary btn-block" bindtap="joinDuplicateCg">申请加入该患者的照护关系</button>
+        <view wx:else class="meta" style="color:#92400e">如这是您本人的档案，请联系门诊团队核对身份。</view>
+      </view>
+    </block>
+
+    <!-- Step 1: 知情授权 -->
+    <block wx:elif="{{step === 1}}">
+      <view class="sec-title" style="margin-bottom:12rpx">卒中防复发管理项目说明</view>
+      <view class="consent-box">
+        <view>1. 管理周期为正式入组后 90 天，由负责医生、负责学生共同随访。</view>
+        <view>2. 您需要按个人计划在家测量血压等，并通过 AI 助手回答随访问题、上传报告。</view>
+        <view>3. 小程序不能替代急救。出现卒中警示症状请立即拨打 120。</view>
+        <view>4. 资料仅用于本项目管理与评价，导出默认使用研究编号。</view>
+        <view>5. 您可以随时申请暂停或退出，不影响正常就医。</view>
+      </view>
+      <view class="field">
+        <view class="field-label">知情与授权选择</view>
+        <view class="choice">
+          <view class="choice-item {{consent === '同意' ? 'on' : ''}}" data-v="同意" bindtap="pickConsent">同意</view>
+          <view class="choice-item {{consent === '稍后办理' ? 'on' : ''}}" data-v="稍后办理" bindtap="pickConsent">稍后办理（门诊补签）</view>
+          <view class="choice-item {{consent === '拒绝' ? 'on' : ''}}" data-v="拒绝" bindtap="pickConsent">拒绝</view>
+        </view>
+      </view>
+      <view class="muted" wx:if="{{mode === '代他人办理'}}">患者有认知、沟通或操作困难时，可由门诊工作人员协助完成授权。</view>
+    </block>
+
+    <!-- Step 2: 照护关系 -->
+    <block wx:elif="{{step === 2}}">
+      <view wx:if="{{mode === '本人办理'}}" class="info-banner">
+        本人办理暂不绑定照护者。建档后可随时在「我的 → 邀请照护者」添加家属，并设置查看、代填和提醒权限。
+      </view>
+      <block wx:else>
+        <view class="field">
+          <view class="field-label">您与患者的关系</view>
+          <picker range="{{relations}}" value="{{relationIdx}}" bindchange="onRelation">
+            <view class="input">{{relations[relationIdx]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">照护权限范围（可多选）</view>
+          <view class="choice">
+            <view class="choice-item {{perms.indexOf(item) >= 0 ? 'on' : ''}}" wx:for="{{permOptions}}" wx:key="*this" data-v="{{item}}" bindtap="togglePerm">
+              {{item}}
+            </view>
+          </view>
+          <view class="meta">查看：看计划和记录；代填：替患者提交并保留实际回答者；提醒：接收提醒和急症通知。</view>
+        </view>
+      </block>
+    </block>
+
+    <!-- Step 3: 补齐基线 -->
+    <block wx:elif="{{step === 3}}">
+      <view class="info-banner">先填几项关键信息，其余可在建档后通过 AI 助手慢慢补齐。不清楚的可留空（记为「不知道」）。</view>
+      <view class="grid-2">
+        <view class="field">
+          <view class="field-label">本次发病时间</view>
+          <input class="input" value="{{onset}}" data-k="onset" bindinput="onInput" placeholder="如 2026-11-20" />
+        </view>
+        <view class="field">
+          <view class="field-label">日期精度</view>
+          <picker range="{{precisions}}" value="{{precisionIdx}}" bindchange="onPrecision">
+            <view class="input">{{precisions[precisionIdx]}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="field">
+        <view class="field-label">已知合并病史（可多选）</view>
+        <view class="choice">
+          <view class="choice-item {{comorb.indexOf(item) >= 0 ? 'on' : ''}}" wx:for="{{comorbOptions}}" wx:key="*this" data-v="{{item}}" bindtap="toggleComorb">
+            {{item}}
+          </view>
+        </view>
+      </view>
+      <view class="field">
+        <view class="field-label">目前实际在吃的药</view>
+        <textarea class="textarea" value="{{meds}}" data-k="meds" bindinput="onInput" placeholder="如：阿司匹林 100mg 每日1次（也可稍后拍药盒上传）" />
+      </view>
+    </block>
+
+    <!-- Step 4: 使用教学 -->
+    <block wx:elif="{{step === 4}}">
+      <view class="teach-card">
+        <view class="name">1. 示范提交一次血压</view>
+        <view class="muted" style="margin:8rpx 0">输入一组血压体验提交流程，系统会标记为「教学数据」，不进入正式评价。</view>
+        <view class="row" style="gap:12rpx">
+          <input class="input grow" value="{{demoBP}}" data-k="demoBP" bindinput="onInput" placeholder="如 135/82" />
+          <button class="btn btn-primary" bindtap="submitDemoBP">提交示范</button>
+        </view>
+        <view wx:if="{{teaching}}" style="color:#15803d;font-size:24rpx;margin-top:8rpx">✓ 示范成功，已标记为教学数据</view>
+      </view>
+      <view class="teach-card">
+        <view class="name">2. 找到个人计划</view>
+        <view class="muted">首页「我的计划」可查看医生发布的目标与药物，并反馈看明白或已开始执行。</view>
+      </view>
+      <view class="teach-card">
+        <view class="name">3. 找到不适反馈与求助入口</view>
+        <view class="muted">红色「我有不舒服」反馈新症状；蓝色「需要帮助」可请人代填或请团队联系。</view>
+      </view>
+    </block>
+
+    <!-- Step 5: 完成建档 -->
+    <block wx:else>
+      <view class="sec-title" style="text-align:center;margin-bottom:16rpx">请核对建档信息</view>
+      <view class="kv"><view class="kv-k">患者</view><view class="kv-v">{{name}}（{{gender}}，{{birth}}）</view></view>
+      <view class="kv"><view class="kv-k">办理方式</view><view class="kv-v">{{mode}} {{mode === '代他人办理' ? '· ' + relations[relationIdx] : ''}}</view></view>
+      <view class="kv"><view class="kv-k">知情授权</view><view class="kv-v">{{consent}}</view></view>
+      <view class="kv"><view class="kv-k">发病时间</view><view class="kv-v">{{onset || '不知道'}}（精度：{{onset ? precisions[precisionIdx] : '未知'}}）</view></view>
+      <view class="kv"><view class="kv-k">使用教学</view><view class="kv-v">{{teaching ? '已完成示范' : '未完成，可稍后补做'}}</view></view>
+      <view class="muted" style="margin-top:16rpx">提交后档案状态为「待确认」，门诊医生核实身份与基线后确认正式入组（D0 为确认当天）。</view>
+    </block>
+
+    <view class="grid-2" style="margin-top:24rpx">
+      <button wx:if="{{step > 0}}" class="btn btn-ghost btn-block" style="margin-top:0" bindtap="prevStep">上一步</button>
+      <button class="btn btn-primary btn-block" style="margin-top:0" loading="{{submitting}}" bindtap="nextStep">
+        {{step === 0 ? '核对并继续' : step === 4 ? (teaching ? '下一步' : '跳过，稍后再学') : step === 5 ? '确认提交建档' : '下一步'}}
+      </button>
+    </view>
+  </view>
+</view>

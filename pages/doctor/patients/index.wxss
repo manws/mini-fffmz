@@ -1,0 +1,43 @@
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  background: #f4f7fa;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 18rpx;
+  padding: 0 20rpx;
+  height: 82rpx;
+}
+
+.search-inp {
+  flex: 1;
+  min-width: 0;
+  height: 82rpx;
+  font-size: 27rpx;
+  color: #0d253d;
+}
+
+.pt-card {
+  transition: transform 0.12s ease;
+}
+
+.pt-card:active {
+  transform: scale(0.99);
+}
+
+.avatar-alert {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border: 1rpx solid #fecaca;
+}
+
+.diag-box {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  border: 1rpx solid #edf2f7;
+  font-size: 25rpx;
+  color: #273951;
+  line-height: 1.45;
+}

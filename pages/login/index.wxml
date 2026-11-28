@@ -1,0 +1,89 @@
+<view class="login {{role === 'doctor' ? 'mode-doctor' : 'mode-patient'}}" style="padding-top: {{statusBarHeight}}px">
+  <view class="brand">
+    <view class="brand-row">
+      <view class="logo">
+        <image class="logo-ico" src="{{role === 'doctor' ? icoBrandDoctor : icoBrandPatient}}" mode="aspectFit" />
+      </view>
+      <view class="brand-kicker">宣武医院神经内科</view>
+    </view>
+    <view class="title">卒中防复发门诊</view>
+    <view class="sub">90天个体化二级预防随访与临床评价平台</view>
+  </view>
+
+  <view class="panel">
+    <view class="role-tabs">
+      <view class="role-tab {{role === 'patient' ? 'on-patient' : ''}}" data-role="patient" bindtap="pickRole">
+        <view class="role-ico-box">
+          <image class="ico" src="{{role === 'patient' ? icoRolePatOn : icoRolePatOff}}" mode="aspectFit" />
+        </view>
+        <view class="role-txt">
+          <view class="role-tab-title">患者与家属</view>
+          <view class="role-tab-sub">居家监测 · 扫码建档</view>
+        </view>
+      </view>
+      <view class="role-tab {{role === 'doctor' ? 'on-doctor' : ''}}" data-role="doctor" bindtap="pickRole">
+        <view class="role-ico-box">
+          <image class="ico" src="{{role === 'doctor' ? icoRoleDocOn : icoRoleDocOff}}" mode="aspectFit" />
+        </view>
+        <view class="role-txt">
+          <view class="role-tab-title">医护团队</view>
+          <view class="role-tab-sub">医生 · 学生 · 主PI</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">快捷切换演示身份（点击自动填入账号）</view>
+      <view class="persona-list" wx:if="{{role === 'patient'}}">
+        <view
+          class="persona {{selectedKey === item.user ? 'on-patient' : ''}}"
+          wx:for="{{users}}"
+          wx:key="user"
+          data-index="{{index}}"
+          bindtap="pickPersona"
+        >
+          <text class="persona-name">{{item.user}}</text>
+          <text class="persona-tag">{{item.role}}</text>
+        </view>
+      </view>
+      <view class="persona-list" wx:else>
+        <view
+          class="persona {{selectedKey === item.name ? 'on-doctor' : ''}}"
+          wx:for="{{staff}}"
+          wx:key="name"
+          data-index="{{index}}"
+          bindtap="pickPersona"
+        >
+          <text class="persona-name">{{item.name}}</text>
+          <text class="persona-tag">{{item.role}}</text>
+        </view>
+      </view>
+      <view class="persona-desc" wx:if="{{selectedDesc}}">{{selectedDesc}}</view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">手机号 / 账号</view>
+      <view class="input-wrap">
+        <input class="input-clean tnum" type="text" maxlength="20" placeholder="请输入手机号" value="{{phone}}" bindinput="onPhone" />
+        <view class="clear-btn" wx:if="{{phone}}" bindtap="clearPhone">×</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">登录密码</view>
+      <view class="input-wrap">
+        <input class="input-clean" password placeholder="请输入密码（演示：123456）" value="{{password}}" bindinput="onPassword" />
+        <view class="clear-btn" wx:if="{{password}}" bindtap="clearPassword">×</view>
+      </view>
+    </view>
+
+    <button class="btn btn-block {{role === 'doctor' ? 'btn-doc' : 'btn-primary'}}" loading="{{loading}}" bindtap="submit">
+      进入{{role === 'doctor' ? '医护工作台' : '患者管理端'}}
+    </button>
+
+    <view class="footer-bar">
+      <text class="hint-txt">演示密码 123456 · 支持一键重置队列</text>
+      <text class="reset-link" bindtap="resetDemo">恢复初始数据</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,549 @@
+<view class="page page-sub theme-doctor">
+  <block wx:if="{{data && data.patient}}">
+    <!-- 患者头部摘要卡 -->
+    <view class="card">
+      <view class="between">
+        <view>
+          <view class="row" style="gap:12rpx">
+            <text class="name" style="font-size:34rpx">{{data.patient.name}}</text>
+            <text class="chip {{data.patient.statusChip}}">{{data.patient.statusText}}</text>
+          </view>
+          <view class="meta" style="margin-top:6rpx">
+            {{data.patient.gender}} · {{data.patient.age}}岁 · {{data.patient.code}} · 电话 {{data.patient.phone}}
+          </view>
+        </view>
+        <view class="row" style="gap:10rpx">
+          <view wx:if="{{data.patient.rawStatus === '待确认'}}" class="pill-btn" style="background:#fef3c7;color:#b45309;font-weight:700" bindtap="goEnroll">入组确认</view>
+          <view wx:else class="pill-btn" style="background:#ede9fe;color:#6d28d9;font-weight:700" bindtap="goEvalCard">D90评价卡</view>
+        </view>
+      </view>
+      <view class="muted" style="margin-top:10rpx">
+        {{data.patient.diagnosis}}（{{data.patient.toast}}）· D0={{data.patient.d0 || '待定'}}{{data.patient.dayIndex !== null ? '（D' + data.patient.dayIndex + '）' : ''}} · 医生 {{data.patient.team.doctor}} / 学生 {{data.patient.team.student}} / 备 {{data.patient.team.backup}}
+      </view>
+    </view>
+
+    <!-- 5大 Tab -->
+    <view class="seg">
+      <view class="seg-item {{tab === item ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickTab">
+        {{item}}
+      </view>
+    </view>
+
+    <!-- ================= 1. 总览 Tab ================= -->
+    <block wx:if="{{tab === '总览'}}">
+      <view class="card" wx:if="{{data.pendingRequests && data.pendingRequests.length}}" style="border:2rpx solid #fde68a;background:#fffbeb">
+        <view class="sec-title" style="color:#92400e;margin-bottom:10rpx">患者提交的状态变更申请</view>
+        <view class="task" style="background:#fff" wx:for="{{data.pendingRequests}}" wx:key="idx">
+          <view class="between">
+            <view class="name">{{item.kind}}（{{item.by}}）</view>
+            <text class="chip chip-amber">{{item.status}}</text>
+          </view>
+          <view class="meta">{{item.date}} · 原因：{{item.reason}}</view>
+          <view class="choice" style="margin-top:12rpx">
+            <view class="pill-btn" style="background:#dcfce7;color:#15803d;font-weight:700" data-reqidx="{{item.idx}}" data-dec="approve" bindtap="handleReq">同意并变更</view>
+            <view class="pill-btn" style="background:#fee2e2;color:#b91c1c" data-reqidx="{{item.idx}}" data-dec="reject" bindtap="handleReq">不同意</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 目标对照 -->
+      <view class="card" wx:if="{{data.targetComparison && data.targetComparison.length}}">
+        <view class="sec-title" style="margin-bottom:12rpx">控制目标与最新达标对照</view>
+        <view class="lab-grid">
+          <view class="lab-card" wx:for="{{data.targetComparison}}" wx:key="label">
+            <view class="between">
+              <text class="meta">{{item.label}}</text>
+              <text class="chip {{item.status === '达标' ? 'chip-green' : item.status === '未达标' ? 'chip-red' : 'chip-gray'}}">{{item.status}}</text>
+            </view>
+            <view class="name" style="margin-top:6rpx;font-size:26rpx">{{item.value}}</view>
+            <view class="meta">目标：{{item.target}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 30天血压趋势 -->
+      <view class="card" wx:if="{{chartBars.length}}">
+        <view class="sec-title" style="margin-bottom:12rpx">近期家庭血压日均趋势</view>
+        <view class="chart">
+          <view class="col" wx:for="{{chartBars}}" wx:key="label">
+            <block wx:if="{{item.sbp}}">
+              <view class="bar sbp" style="height:{{item.sPct}}%"></view>
+              <view class="bar dbp" style="height:{{item.dPct}}%"></view>
+            </block>
+          </view>
+        </view>
+        <view class="chart-lab">
+          <text wx:for="{{chartBars}}" wx:key="label">{{index % 2 === 0 ? item.label : ''}}</text>
+        </view>
+      </view>
+
+      <!-- 开放异常 -->
+      <view class="card" wx:if="{{data.openAlerts && data.openAlerts.length}}">
+        <view class="sec-title" style="margin-bottom:12rpx;color:#b91c1c">未闭环风险预警（{{data.openAlerts.length}}）</view>
+        <view class="task" wx:for="{{data.openAlerts}}" wx:key="id" data-id="{{item.id}}" bindtap="goAlert">
+          <view class="between">
+            <text class="chip {{item.level === '立即就医' ? 'chip-red' : 'chip-amber'}}">{{item.level}} · {{item.source}}</text>
+            <text class="link">闭环处置 ›</text>
+          </view>
+          <view class="name" style="margin-top:8rpx">{{item.trigger}}</view>
+          <view class="meta">{{item.occurredAt}} · 状态：{{item.status}}</view>
+        </view>
+      </view>
+
+      <!-- 协同操作与照护者 -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">临床快捷处置与排程管理</view>
+        <view class="grid-2">
+          <button class="btn btn-soft btn-block" style="margin-top:0" data-s="ask" bindtap="openSheet">向患者发起补问</button>
+          <button class="btn btn-soft btn-block" style="margin-top:0" data-s="contact" bindtap="openSheet">登记联系记录</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-s="handover" bindtap="openSheet">主责/备份交接</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-s="shiftD0" bindtap="openSheet">更正基准日 D0</button>
+        </view>
+
+        <view class="divider"></view>
+        <view class="sec-title" style="margin-bottom:10rpx">绑定的照护者（{{data.patient.caregivers.length}}）</view>
+        <view wx:if="{{!data.patient.caregivers.length}}" class="meta">暂无照护者（患者本人独立使用）</view>
+        <view class="person" wx:for="{{data.patient.caregivers}}" wx:key="id">
+          <view class="grow">
+            <view class="name">{{item.name}}（{{item.relation}}）<text class="chip {{item.status === '有效' ? 'chip-green' : 'chip-amber'}}">{{item.status}}</text></view>
+            <view class="meta">权限：{{item.perms}}</view>
+          </view>
+          <view class="pill-btn" data-id="{{item.id}}" data-name="{{item.name}}" data-rel="{{item.relation}}" bindtap="openCgVerify">核实</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 2. 资料 Tab ================= -->
+    <block wx:elif="{{tab === '资料'}}">
+      <view class="seg">
+        <view class="seg-item {{dataCat === item.k ? 'on' : ''}}" wx:for="{{dataCats}}" wx:key="k" data-k="{{item.k}}" bindtap="pickDataCat">
+          {{item.label}}
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{dataCat === 'baseline'}}">
+        <view class="sec-title" style="margin-bottom:10rpx">24项临床基线（点击逐项核实标记）</view>
+        <view class="person" wx:for="{{data.baselineItems}}" wx:key="group" data-idx="{{index}}" bindtap="openBaseSheet">
+          <view class="grow">
+            <view class="name" style="font-size:26rpx">{{index + 1}}. {{item.group}}</view>
+          </view>
+          <text class="chip {{item.status === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.status}}</text>
+        </view>
+      </view>
+
+      <block wx:elif="{{dataCat === 'bp'}}">
+        <view class="card">
+          <view class="sec">
+            <view class="sec-title">规范诊室血压记录</view>
+            <view class="pill-btn" style="background:#dbeafe;color:#1d4ed8;font-weight:600" data-s="addOfficeBP" bindtap="openSheet">+ 录入诊室血压</view>
+          </view>
+          <view wx:if="{{!data.officeBP.length}}" class="empty">暂无诊室血压</view>
+          <view class="task" wx:for="{{data.officeBP}}" wx:key="id">
+            <view class="between">
+              <view class="name">均值 {{item.mean[0]}}/{{item.mean[1]}} mmHg · 心率 {{item.hr || '-'}}</view>
+              <text class="meta">{{item.date}}</text>
+            </view>
+            <view class="meta">{{item.method}} · 录入：{{item.who}}</view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec-title" style="margin-bottom:12rpx">患者上传家庭血压（支持8态核实与保留原值修正）</view>
+          <view wx:if="{{!data.bpRecords.length}}" class="empty">暂无待核实或今日家庭血压</view>
+          <view class="task" wx:for="{{data.bpRecords}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.sbp}}/{{item.dbp}} mmHg <text class="meta">（{{item.period}} 第{{item.seq}}遍）</text></view>
+              <view class="row" style="gap:10rpx">
+                <text class="chip {{item.verify === '已核实' ? 'chip-green' : item.verify === '有冲突' ? 'chip-red' : 'chip-amber'}}">{{item.verify}}</text>
+                <view class="pill-btn" data-kind="bp" data-id="{{item.id}}" data-title="{{item.date}} {{item.sbp}}/{{item.dbp}}" data-verify="{{item.verify}}" bindtap="openRecVerify">核实</view>
+              </view>
+            </view>
+            <view class="meta">{{item.date}} {{item.time}} · {{item.kind}} · 症状：{{item.symptom}} · 回答者：{{item.answerer}}</view>
+            <view class="meta" style="color:#1d4ed8" wx:if="{{item.original}}">已修正采用当前值（保留原上报值：{{item.original}} · 依据：{{item.verifyBasis}}）</view>
+          </view>
+        </view>
+      </block>
+
+      <view class="card" wx:elif="{{dataCat === 'glucose'}}">
+        <view class="sec-title" style="margin-bottom:12rpx">血糖记录</view>
+        <view wx:if="{{!data.glucoseRecords.length}}" class="empty">暂无血糖记录</view>
+        <view class="task" wx:for="{{data.glucoseRecords}}" wx:key="id">
+          <view class="between">
+            <view class="name">{{item.hi ? 'HI' : item.value + ' ' + item.unit}} · {{item.point}}</view>
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : item.verify === '有冲突' ? 'chip-red' : 'chip-amber'}}">{{item.verify}}</text>
+              <view class="pill-btn" data-kind="glucose" data-id="{{item.id}}" data-title="血糖 {{item.value}}{{item.unit}}" data-verify="{{item.verify}}" data-adopt="{{item.adopted}}" bindtap="openRecVerify">核实</view>
+            </view>
+          </view>
+          <view class="meta">{{item.date}} {{item.time}} · {{item.src}} · 回答者：{{item.answerer}}</view>
+          <view class="meta" style="color:#1d4ed8" wx:if="{{item.adopted}}">采用值：{{item.adopted}}（原值：{{item.original}}）</view>
+        </view>
+      </view>
+
+      <block wx:elif="{{dataCat === 'lab'}}">
+        <view class="card">
+          <view class="sec-title" style="margin-bottom:12rpx">结构化检验指标</view>
+          <view wx:if="{{!data.labRecords.length}}" class="empty">暂无检验指标</view>
+          <view class="task" wx:for="{{data.labRecords}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.item}}：{{item.value}} {{item.unit}}</view>
+              <view class="row" style="gap:10rpx">
+                <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+                <view class="pill-btn" data-kind="labs" data-id="{{item.id}}" data-title="{{item.item}} {{item.value}}" data-verify="{{item.verify}}" bindtap="openRecVerify">核实</view>
+              </view>
+            </view>
+            <view class="meta">采样日 {{item.sampleDate}} · 参考 {{item.ref || '-'}}</view>
+            <view class="meta" style="color:#1d4ed8" wx:if="{{item.original}}">已修正（原上报值：{{item.original}}）</view>
+          </view>
+        </view>
+
+        <view class="card">
+          <view class="sec-title" style="margin-bottom:12rpx">上传报告单核对</view>
+          <view wx:if="{{!data.reportRecords.length}}" class="empty">暂无上传报告</view>
+          <view class="task" wx:for="{{data.reportRecords}}" wx:key="id">
+            <view class="between">
+              <view class="name">{{item.title}}</view>
+              <view class="row" style="gap:10rpx">
+                <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+                <view class="pill-btn" data-kind="reports" data-id="{{item.id}}" data-title="{{item.title}}" data-verify="{{item.verify}}" bindtap="openRecVerify">核实</view>
+              </view>
+            </view>
+            <view class="meta">采样 {{item.sampleDate}} · 项目：{{item.items}}</view>
+          </view>
+        </view>
+      </block>
+
+      <view class="card" wx:else>
+        <view class="sec-title" style="margin-bottom:12rpx">随访记录列表</view>
+        <view wx:if="{{!data.followupRecords.length}}" class="empty">暂无随访记录</view>
+        <view class="task" wx:for="{{data.followupRecords}}" wx:key="id">
+          <view class="between">
+            <view class="name">{{item.node}} · {{item.method}}</view>
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : 'chip-amber'}}">{{item.verify}}</text>
+              <view class="pill-btn" data-kind="followups" data-id="{{item.id}}" data-title="{{item.node}}" data-verify="{{item.verify}}" bindtap="openRecVerify">核实</view>
+            </view>
+          </view>
+          <view class="muted" style="margin-top:6rpx">{{item.summary}}</view>
+          <view class="meta">{{item.date}} · 回答者：{{item.answerer}}</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 3. 用药 Tab ================= -->
+    <block wx:elif="{{tab === '用药'}}">
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">医生计划处方（{{data.planMeds.length}}种）</view>
+          <text class="meta">自动交叉比对患者对话/拍照反馈</text>
+        </view>
+        <view wx:if="{{!data.planMeds.length}}" class="empty">尚无计划用药</view>
+        <view class="task" wx:for="{{data.planMeds}}" wx:key="name">
+          <view class="between">
+            <view class="name">{{item.name}}（{{item.spec}}）</view>
+            <text class="chip {{item.missingInReal ? 'chip-red' : 'chip-green'}}">{{item.missingInReal ? '实际未见/疑似漏停' : '在服一致'}}</text>
+          </view>
+          <view class="muted">每次 {{item.dose}} · {{item.freq}}</view>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:12rpx">患者实际服药反馈（{{data.realMeds.length}}条）</view>
+        <view wx:if="{{!data.realMeds.length}}" class="empty">暂无实际服药采集记录</view>
+        <view class="task" wx:for="{{data.realMeds}}" wx:key="id">
+          <view class="between">
+            <view class="row" style="gap:8rpx">
+              <text class="name">{{item.name}}</text>
+              <text class="chip chip-blue" wx:if="{{item.isKey}}">关键预防药</text>
+              <text class="chip chip-violet" wx:if="{{item.outOfPlan}}">方案外</text>
+            </view>
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.verify === '已核实' ? 'chip-green' : item.verify === '有冲突' ? 'chip-red' : 'chip-amber'}}">{{item.verify}}</text>
+              <view class="pill-btn" data-kind="aiMeds" data-id="{{item.id}}" data-title="{{item.name}}" data-verify="{{item.verify}}" data-adopt="{{item.adopted}}" bindtap="openRecVerify">核实</view>
+            </view>
+          </view>
+          <view class="muted" style="margin-top:6rpx">{{item.spec}} {{item.dose}} {{item.freq}} · 来源：{{item.source}}</view>
+          <view class="meta" style="color:#b45309" wx:if="{{item.note}}">说明：{{item.note}}</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 4. 计划 Tab ================= -->
+    <block wx:elif="{{tab === '计划'}}">
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">方案调整草稿箱（{{data.drafts.length}}）</view>
+          <view class="pill-btn" style="background:#dbeafe;color:#1d4ed8;font-weight:700" bindtap="openNewDraft">+ 新建调整草稿</view>
+        </view>
+        <view class="meta" style="margin-bottom:10rpx">负责学生可起草调整草稿，临床医生预览差异并处置关联旧任务后签发。</view>
+        <view wx:if="{{!data.drafts.length}}" class="meta">当前无未发布草稿</view>
+        <view class="task" style="background:#eff6ff" wx:for="{{data.drafts}}" wx:key="id">
+          <view class="between">
+            <view class="name">草稿（起草：{{item.author}} · {{item.savedAt}}）</view>
+            <text class="chip chip-amber">待签发</text>
+          </view>
+          <view class="muted" style="margin-top:6rpx">{{item.reason}}</view>
+          <view class="choice" style="margin-top:14rpx">
+            <view class="pill-btn" data-idx="{{index}}" bindtap="openEditDraft">编辑草稿</view>
+            <view class="pill-btn" style="background:#2563eb;color:#fff;font-weight:700" data-idx="{{index}}" bindtap="openPublishPreview">预览差异并签发 ›</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{data.currentPlan}}">
+        <view class="sec">
+          <view class="sec-title">当前有效版本 v{{data.currentPlan.version}}</view>
+          <text class="meta">{{data.currentPlan.publishedAt}} · {{data.currentPlan.publishedBy}}</text>
+        </view>
+        <view class="muted">{{data.currentPlan.reason}}</view>
+        <view class="grid-3" style="margin-top:14rpx">
+          <view class="lab-card"><view class="meta">理解反馈</view><view class="name" style="font-size:24rpx">{{data.currentPlan.understood || '待确认'}}</view></view>
+          <view class="lab-card"><view class="meta">实际开始日</view><view class="name" style="font-size:24rpx">{{data.currentPlan.actualStart || '待反馈'}}</view></view>
+          <view class="lab-card"><view class="meta">反馈次数</view><view class="name" style="font-size:24rpx">{{data.currentPlan.feedback.length}} 条</view></view>
+        </view>
+
+        <view class="divider"></view>
+        <view class="field-label">生效药物（{{data.currentPlan.meds.length}}种）</view>
+        <view class="task" wx:for="{{data.currentPlan.meds}}" wx:key="name">
+          <view class="between">
+            <view class="name">{{item.name}}（{{item.spec}}）</view>
+            <text class="chip chip-teal">{{item.change || '维持'}}</text>
+          </view>
+          <view class="meta">每次 {{item.dose}} · {{item.freq}}</view>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{data.historyPlans && data.historyPlans.length}}">
+        <view class="sec-title" style="margin-bottom:10rpx">历史归档版本（{{data.historyPlans.length}}）</view>
+        <view class="person" wx:for="{{data.historyPlans}}" wx:key="id" data-idx="{{index}}" bindtap="openHistModal">
+          <view class="grow">
+            <view class="name">v{{item.version}} · {{item.publishedAt}}（{{item.publishedBy}}）</view>
+            <view class="meta">{{item.reason}}</view>
+          </view>
+          <view class="link">查看 ›</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ================= 5. 时间线 Tab ================= -->
+    <block wx:else>
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">全流程审计时间线（{{data.timeline.length}}条）</view>
+        <view wx:if="{{!data.timeline.length}}" class="empty">暂无记录</view>
+        <view class="tl-item" wx:for="{{data.timeline}}" wx:key="id">
+          <view class="between">
+            <text class="chip chip-blue">{{item.type}}</text>
+            <text class="meta">{{item.date}} {{item.time}}</text>
+          </view>
+          <view class="body-text" style="margin-top:8rpx">{{item.text}}</view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 抽屉面板 -->
+  <view class="sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <block wx:if="{{sheet === 'ask'}}">
+        <view class="sheet-head"><view><view class="sheet-title">向患者端推送补问卡片</view><view class="sheet-sub">将直接出现在患者首页今日待办中</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field"><view class="field-label">补问内容</view><textarea class="textarea" placeholder="如：请问昨晚漏服阿托伐他汀是因为忘带药还是肌肉酸痛？" value="{{askText}}" data-k="askText" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">发送补问</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'contact'}}">
+        <view class="sheet-head"><view><view class="sheet-title">登记患者联系记录</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="grid-2">
+            <view class="field"><view class="field-label">方式</view><picker range="{{contactMethods}}" value="{{methodIdx}}" data-k="methodIdx" bindchange="onPicker"><view class="input">{{contactMethods[methodIdx]}}</view></picker></view>
+            <view class="field"><view class="field-label">时长(分钟)</view><input class="input" type="number" value="{{contactMins}}" data-k="contactMins" bindinput="onField" /></view>
+          </view>
+          <view class="field"><view class="field-label">沟通纪要</view><textarea class="textarea" value="{{contactNote}}" data-k="contactNote" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">保存记录</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'handover'}}">
+        <view class="sheet-head"><view><view class="sheet-title">团队责任人交接</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="grid-3">
+            <view class="field"><view class="field-label">主责医生</view><picker range="{{doctors}}" range-key="name" value="{{docIdx}}" data-k="docIdx" bindchange="onPicker"><view class="input">{{doctors[docIdx].name}}</view></picker></view>
+            <view class="field"><view class="field-label">负责学生</view><picker range="{{students}}" range-key="name" value="{{stuIdx}}" data-k="stuIdx" bindchange="onPicker"><view class="input">{{students[stuIdx].name}}</view></picker></view>
+            <view class="field"><view class="field-label">备份医生</view><picker range="{{doctors}}" range-key="name" value="{{bakIdx}}" data-k="bakIdx" bindchange="onPicker"><view class="input">{{doctors[bakIdx].name}}</view></picker></view>
+          </view>
+          <view class="field"><view class="field-label">交接说明</view><input class="input" placeholder="如：门诊轮转交接" value="{{handoverNote}}" data-k="handoverNote" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">确认交接</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'shiftD0'}}">
+        <view class="sheet-head"><view><view class="sheet-title">更正入组基准日 D0</view><view class="sheet-sub">所有未完成随访与监测块窗口将按天数差自动平移，已完成记录保留不变</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field"><view class="field-label">更正后 D0 日期</view><picker mode="date" value="{{newD0}}" data-k="newD0" bindchange="onField"><view class="input">{{newD0}}</view></picker></view>
+          <view class="field"><view class="field-label">更正依据</view><input class="input" placeholder="如：对照出院记录更正入组日" value="{{shiftReason}}" data-k="shiftReason" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">确认更正并平移排程</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'verifyCg'}}">
+        <view class="sheet-head"><view><view class="sheet-title">核实照护关系：{{cgName}}</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field"><view class="field-label">与患者关系</view><input class="input" value="{{cgRel}}" data-k="cgRel" bindinput="onField" /></view>
+          <view class="field">
+            <view class="field-label">核实结论</view>
+            <view class="choice">
+              <view class="choice-item {{cgApproved ? 'on' : ''}}" data-v="1" bindtap="toggleCgApproved">核实有效</view>
+              <view class="choice-item {{!cgApproved ? 'on' : ''}}" data-v="0" bindtap="toggleCgApproved">解除权限</view>
+            </view>
+          </view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">保存</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'addOfficeBP'}}">
+        <view class="sheet-head"><view><view class="sheet-title">录入规范诊室血压（需测2遍自动取均值）</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="grid-2">
+            <view class="field"><view class="field-label">测量日期</view><picker mode="date" value="{{obpDate}}" data-k="obpDate" bindchange="onField"><view class="input">{{obpDate}}</view></picker></view>
+            <view class="field"><view class="field-label">心率(次/分)</view><input class="input" type="number" value="{{obpHr}}" data-k="obpHr" bindinput="onField" /></view>
+          </view>
+          <view class="grid-2">
+            <view class="field"><view class="field-label">第1遍 (收缩压/舒张压)</view><input class="input" placeholder="136/82" value="{{obpR1}}" data-k="obpR1" bindinput="onField" /></view>
+            <view class="field"><view class="field-label">第2遍 (收缩压/舒张压)</view><input class="input" placeholder="134/80" value="{{obpR2}}" data-k="obpR2" bindinput="onField" /></view>
+          </view>
+          <view class="field"><view class="field-label">测量方法备注</view><input class="input" value="{{obpMethod}}" data-k="obpMethod" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">保存诊室血压</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'verifyBaseline'}}">
+        <view class="sheet-head"><view><view class="sheet-title">核实基线：{{baseGroup}}</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">核实状态</view>
+            <view class="choice">
+              <view class="choice-item {{baseStatus === item ? 'on' : ''}}" wx:for="{{data.verifyOptions}}" wx:key="*this" data-k="baseStatus" data-v="{{item}}" bindtap="pickChoice">{{item}}</view>
+            </view>
+          </view>
+          <view class="field"><view class="field-label">核实说明（选填）</view><input class="input" value="{{baseNote}}" data-k="baseNote" bindinput="onField" /></view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">保存基线</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'verifyRecord'}}">
+        <view class="sheet-head"><view><view class="sheet-title">核实记录：{{recTitle}}</view><view class="sheet-sub">支持8种核实状态；填写采用值时自动保留患者原始上报值</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">核实状态</view>
+            <view class="choice">
+              <view class="choice-item {{recVerify === item ? 'on' : ''}}" wx:for="{{data.verifyOptions}}" wx:key="*this" data-k="recVerify" data-v="{{item}}" bindtap="pickChoice">{{item}}</view>
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label">医生修正采用值（选填，血压如 132/80，检验填数字）</view>
+            <input class="input" placeholder="留空则采用原上报值" value="{{recAdopt}}" data-k="recAdopt" bindinput="onField" />
+          </view>
+          <view class="field">
+            <view class="field-label">核实依据</view>
+            <input class="input" value="{{recBasis}}" data-k="recBasis" bindinput="onField" />
+          </view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">确认核实</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'draftEdit'}}">
+        <view class="sheet-head"><view><view class="sheet-title">{{draftId ? '编辑方案调整草稿' : '起草新版本方案草稿'}}</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">调整原因（必填）</view>
+            <textarea class="textarea" value="{{draftReason}}" data-k="draftReason" bindinput="onField" />
+          </view>
+          <view class="grid-2">
+            <view class="field">
+              <view class="field-label">家庭血压目标</view>
+              <picker range="{{data.homeTemplates}}" range-key="label" value="{{homeTplIdx}}" data-k="homeTplIdx" bindchange="onPicker">
+                <view class="input">{{data.homeTemplates[homeTplIdx].label}}</view>
+              </picker>
+            </view>
+            <view class="field">
+              <view class="field-label">LDL风险档位</view>
+              <picker range="{{['超高危','极高危']}}" value="{{ldlTier === '超高危' ? 0 : 1}}" bindchange="pickChoice" data-k="ldlTier" data-v="{{ldlTier === '超高危' ? '极高危' : '超高危'}}">
+                <view class="input">{{ldlTier}}</view>
+              </picker>
+            </view>
+          </view>
+          <view class="field">
+            <view class="field-label">药物清单（每行：药名 规格 剂量 频次）</view>
+            <textarea class="textarea" style="min-height:160rpx" value="{{draftMedsText}}" data-k="draftMedsText" bindinput="onField" />
+          </view>
+          <view class="field">
+            <view class="field-label">复查安排（格式：项目|YYYY-MM-DD|依据，含“实际开始”支持动态顺延）</view>
+            <textarea class="textarea" value="{{draftRechecksText}}" data-k="draftRechecksText" bindinput="onField" />
+          </view>
+          <button class="btn btn-doc btn-block" bindtap="submitSheet">保存草稿</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'publishPreview' && pubDraft}}">
+        <view class="sheet-head"><view><view class="sheet-title">新版本差异预览与签发</view><view class="sheet-sub">签发后旧版本自动归档，并向患者推送变更通知</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+        <view class="sheet-body">
+          <view class="tip-banner" wx:if="{{!data.perms.canClinical}}">
+            当前身份（{{data.staffRole}}）无临床方案签发权限，请切换为「张医生 / 周医生」审核签发。
+          </view>
+
+          <block wx:if="{{pubDraft.targetDiffs && pubDraft.targetDiffs.length}}">
+            <view class="field-label">1. 控制目标变更</view>
+            <view class="meta" wx:for="{{pubDraft.targetDiffs}}" wx:key="*this">• {{item}}</view>
+          </block>
+
+          <view class="field-label" style="margin-top:12rpx">2. 药物方案差异对比</view>
+          <view wx:if="{{!pubDraft.medDiffs.length}}" class="meta">药物无增减调整</view>
+          <view class="task" wx:for="{{pubDraft.medDiffs}}" wx:key="index">
+            <view class="row" style="gap:10rpx">
+              <text class="chip {{item.kind === '新增' ? 'chip-green' : item.kind === '停用' ? 'chip-red' : 'chip-violet'}}">{{item.kind}}</text>
+              <text class="body-text">{{item.text}}</text>
+            </view>
+          </view>
+
+          <block wx:if="{{data.pendingPlanTasks && data.pendingPlanTasks.length}}">
+            <view class="field-label" style="margin-top:18rpx">3. 关联在途复查/监测任务处置</view>
+            <view class="task" wx:for="{{data.pendingPlanTasks}}" wx:key="id">
+              <view class="name">{{item.title}}（{{item.ws}}~{{item.we}}）</view>
+              <view class="choice" style="margin-top:10rpx">
+                <view
+                  class="choice-item {{pubTaskDecisions[item.id] === dec ? 'on' : ''}}"
+                  wx:for="{{taskDecisions}}"
+                  wx:for-item="dec"
+                  wx:key="*this"
+                  data-tid="{{item.id}}"
+                  data-v="{{dec}}"
+                  bindtap="pickTaskDecision"
+                >
+                  {{dec}}
+                </view>
+              </view>
+            </view>
+          </block>
+
+          <button class="btn btn-doc btn-block" style="margin-top:24rpx" disabled="{{!data.perms.canClinical}}" bindtap="submitSheet">
+            正式签发新版本计划
+          </button>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="sheet-mask" wx:if="{{histModal}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head"><view><view class="sheet-title">归档计划 v{{histModal.version}}</view><view class="sheet-sub">{{histModal.publishedAt}} · {{histModal.publishedBy}}</view></view><view class="sheet-close" bindtap="closeSheet">关闭</view></view>
+      <view class="sheet-body">
+        <view class="muted" style="margin-bottom:14rpx">{{histModal.reason}}</view>
+        <view class="task" wx:for="{{histModal.meds}}" wx:key="name">
+          <view class="name">{{item.name}}（{{item.spec}}）</view>
+          <view class="meta">每次 {{item.dose}} · {{item.freq}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

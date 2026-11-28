@@ -1,0 +1,79 @@
+<view class="page page-sub theme-patient {{top && top.elder ? 'elder' : ''}}">
+  <view class="top-strip" wx:if="{{top && top.patient}}">
+    <view class="grow">
+      <view class="name" style="font-size:28rpx">{{top.patient.name}} · 我有不舒服</view>
+      <view class="top-strip-sub">回答者 {{top.patient.answerer}}</view>
+    </view>
+    <view class="pill-btn" style="background:#dc2626;border-color:#dc2626;color:#fff;font-weight:700" bindtap="call120">拨打 120</view>
+  </view>
+
+  <view class="alert-banner" wx:if="{{isEmergency}}">
+    <view class="alert-banner-title">高度警惕卒中复发或危急情况</view>
+    <view class="alert-banner-sub">请不要等待线上回复，不要自行开车或加服药物，立即拨打 120 或由家人尽快送往能救治卒中的医院急诊。即使症状缓解也要立即就医。</view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">请勾选新出现或加重的症状（可多选）</view>
+    <view class="meta" style="margin-bottom:18rpx">如果不确定属于哪一类，可在下方用原话描述</view>
+
+    <view style="margin-bottom:24rpx" wx:for="{{groups}}" wx:key="title">
+      <view class="field-label" style="color:{{item.level === '立即就医' ? '#dc2626' : item.level === '当日评估' ? '#d97706' : '#334155'}}">
+        【{{item.level}}】{{item.title}}
+      </view>
+      <view class="choice">
+        <view
+          class="choice-item {{selected.indexOf(sym) >= 0 ? (item.level === '立即就医' ? 'danger-on' : 'on') : ''}}"
+          wx:for="{{item.items}}"
+          wx:for-item="sym"
+          wx:key="*this"
+          data-v="{{sym}}"
+          bindtap="toggleSym"
+        >
+          {{sym}}
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">当前状态（症状缓解后仍需警惕 TIA）</view>
+      <view class="choice">
+        <view class="choice-item {{relieved === item ? 'on' : ''}}" wx:for="{{relievedOpts}}" wx:key="*this" data-v="{{item}}" bindtap="pickRelieved">
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view class="grid-2">
+      <view class="field">
+        <view class="field-label">开始或发现时间</view>
+        <picker range="{{onsetOpts}}" value="{{onsetIdx}}" bindchange="onOnset">
+          <view class="input">{{onsetOpts[onsetIdx]}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <view class="field-label">最后正常时间</view>
+        <picker range="{{lastNormalOpts}}" value="{{lastNormalIdx}}" bindchange="onLastNormal">
+          <view class="input">{{lastNormalOpts[lastNormalIdx]}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">当前身边协助情况</view>
+      <view class="choice">
+        <view class="choice-item {{helper === item ? 'on' : ''}}" wx:for="{{helperOpts}}" wx:key="*this" data-v="{{item}}" bindtap="pickHelper">
+          {{item}}
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">用原话补充描述（选填）</view>
+      <textarea class="textarea" placeholder="如：早上起床左手拿不住筷子，过了10分钟又好了" value="{{desc}}" bindinput="onDesc" />
+    </view>
+
+    <button class="btn {{isEmergency ? 'btn-danger' : 'btn-primary'}} btn-block" loading="{{submitting}}" bindtap="submit">
+      立即获取行动指引并同步团队
+    </button>
+  </view>
+</view>

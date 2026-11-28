@@ -1,0 +1,169 @@
+<view class="page page-sub theme-patient {{data && data.top && data.top.elder ? 'elder' : ''}}">
+  <block wx:if="{{data}}">
+    <view class="top-strip">
+      <view class="grow">
+        <view class="name">{{data.top.patient ? data.top.patient.name : data.top.sessionUser}} · 个人计划与目标</view>
+        <view class="top-strip-sub tnum" wx:if="{{data.current}}">
+          v{{data.current.version}} · 医嘱日 {{data.current.orderDate || data.current.publishedAt}} · 确认医生 {{data.current.publishedBy}}
+        </view>
+      </view>
+      <view wx:if="{{data.current}}" class="pill-btn active" bindtap="speakPlan">朗读计划</view>
+    </view>
+
+    <view wx:if="{{!data.top.hasPatient || !data.current}}" class="card empty">
+      {{!data.top.hasPatient ? '尚未建立患者档案' : '团队正在为您制定首版个体化管理计划，发布后将通知您。'}}
+    </view>
+
+    <block wx:else>
+      <view class="tip-banner">
+        请勿未经医生评估自行停用或减量抗血小板、抗凝或他汀药物；如出现口角歪斜、偏侧无力或黑便请立即就医或反馈。
+      </view>
+
+      <!-- 本版说明与患者反馈 -->
+      <view class="card">
+        <view class="sec">
+          <view class="sec-title">{{data.current.stage}} · 执行反馈</view>
+          <text class="chip chip-teal">当前有效 v{{data.current.version}}</text>
+        </view>
+        <view class="muted">{{data.current.reason}}</view>
+
+        <view class="grid-3" style="margin-top:20rpx">
+          <view class="lab-card">
+            <view class="meta" style="margin-top:0">理解确认</view>
+            <view class="name" style="font-size:24rpx;margin-top:6rpx">{{data.current.understood || '待确认'}}</view>
+          </view>
+          <view class="lab-card">
+            <view class="meta" style="margin-top:0">实际开始日</view>
+            <view class="name tnum" style="font-size:24rpx;margin-top:6rpx">{{data.current.actualStart || '待反馈'}}</view>
+          </view>
+          <view class="lab-card">
+            <view class="meta" style="margin-top:0">近期反馈</view>
+            <view class="name" style="font-size:24rpx;margin-top:6rpx">{{latestQuestion || '无困难'}}</view>
+          </view>
+        </view>
+
+        <view class="grid-2" style="margin-top:20rpx">
+          <button class="btn btn-primary btn-block" style="margin-top:0" bindtap="markSeen">看明白了</button>
+          <button class="btn btn-soft btn-block" style="margin-top:0" data-t="已开始" bindtap="openFbSheet">已开始执行（选日期）</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-t="尚未开始" bindtap="openFbSheet">尚未开始</button>
+          <button class="btn btn-amber btn-block" style="margin-top:0" data-t="需要解释" bindtap="openFbSheet">需要医生解释</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-t="需要帮助" bindtap="openFbSheet">执行有困难</button>
+          <button class="btn btn-soft btn-block" style="margin-top:0" bindtap="goMedPhoto">外院调药拍照说明</button>
+        </view>
+        <view class="meta" style="margin-top:14rpx">
+          反馈「已开始执行」后，相关复查将按实际开始执行日期自动安排；外院调药或实际服用差异可拍照交医生核对更新。
+        </view>
+      </view>
+
+      <!-- 控制目标 -->
+      <view class="card" wx:if="{{data.current.targets}}">
+        <view class="sec-title" style="margin-bottom:14rpx">个体化控制目标</view>
+        <view class="lab-grid">
+          <view class="lab-card"><view class="meta" style="margin-top:0">家庭血压目标</view><view class="name tnum" style="margin-top:6rpx">{{data.current.targets.home}} mmHg</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">诊室血压（{{data.current.targets.bpTier || '个体化'}}）</view><view class="name tnum" style="margin-top:6rpx">{{data.current.targets.office}} mmHg</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">LDL-C（{{data.current.targets.ldlTier}}）</view><view class="name tnum" style="margin-top:6rpx">&lt;{{data.current.targets.ldl}} mmol/L{{data.current.targets.ldlDrop ? ' 且降幅>' + data.current.targets.ldlDrop + '%' : ''}}</view></view>
+          <view class="lab-card"><view class="meta" style="margin-top:0">HbA1c / 血糖目标</view><view class="name tnum" style="margin-top:6rpx">{{data.current.targets.hba1c ? '<' + data.current.targets.hba1c + '%（' + data.current.targets.hba1cKey + '）' : (data.current.targets.hba1cKey || '按个体评估')}}</view></view>
+        </view>
+        <view class="meta tnum" style="margin-top:14rpx">
+          安全下限：收缩压不低于 {{data.current.targets.lowerS}} mmHg{{data.current.targets.note ? ' · ' + data.current.targets.note : ''}}
+        </view>
+      </view>
+
+      <!-- 用药方案 -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:14rpx">用药方案（{{data.current.meds.length}}种）</view>
+        <view class="task" wx:for="{{data.current.meds}}" wx:key="name">
+          <view class="between">
+            <view class="name" style="{{item.change === '停用' ? 'text-decoration:line-through;color:#94a3b8' : ''}}">{{item.name}} <text class="muted">（{{item.spec}}）</text></view>
+            <text class="chip {{item.change === '新增' ? 'chip-green' : item.change === '停用' ? 'chip-gray' : item.change ? 'chip-amber' : 'chip-teal'}}">{{item.change || '维持'}}</text>
+          </view>
+          <view class="body-text" style="margin-top:8rpx;font-weight:600;{{item.change === '停用' ? 'color:#94a3b8' : ''}}">每次 {{item.dose}} · {{item.freq}}</view>
+        </view>
+      </view>
+
+      <!-- 监测安排、复查计划与生活方式 -->
+      <view class="card">
+        <view class="sec-title" style="margin-bottom:10rpx">居家监测安排</view>
+        <view class="muted" style="margin-bottom:8rpx" wx:for="{{data.current.monitoring}}" wx:key="*this">• {{item}}</view>
+
+        <block wx:if="{{data.current.rechecks && data.current.rechecks.length}}">
+          <view class="divider"></view>
+          <view class="sec-title" style="margin-bottom:12rpx">复查项目与计划日期</view>
+          <view class="task" wx:for="{{data.current.rechecks}}" wx:key="item">
+            <view class="between">
+              <view class="name">{{item.item}}</view>
+              <text class="chip chip-blue tnum">计划 {{item.date}}</text>
+            </view>
+            <view class="meta">安排依据：{{item.basis}}</view>
+          </view>
+        </block>
+
+        <view class="divider"></view>
+        <view class="sec-title" style="margin-bottom:10rpx">生活方式与照护者协助</view>
+        <view class="muted" style="margin-bottom:8rpx" wx:for="{{data.current.lifestyle}}" wx:key="*this">• {{item}}</view>
+        <view class="meta" style="margin-top:8rpx" wx:if="{{data.current.caregiverHelp}}">需照护者协助：{{data.current.caregiverHelp}}</view>
+      </view>
+
+      <!-- 历史版本 -->
+      <view class="card" wx:if="{{data.history && data.history.length}}">
+        <view class="sec-title" style="margin-bottom:12rpx">历史版本记录</view>
+        <view class="person" wx:for="{{data.history}}" wx:key="id" data-idx="{{index}}" bindtap="openHist">
+          <view class="grow">
+            <view class="name tnum">版本 v{{item.version}} · {{item.publishedAt}}</view>
+            <view class="meta">{{item.reason}}</view>
+          </view>
+          <view class="link">查看 ›</view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 患者反馈抽屉 -->
+  <view class="sheet-mask" wx:if="{{fbSheet}}" bindtap="closeFbSheet">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title">
+            {{fbSheet === '已开始' ? '反馈实际开始日期' : fbSheet === '尚未开始' ? '反馈尚未开始原因' : fbSheet === '需要帮助' ? '反馈方案执行困难' : '向医生团队请求解释'}}
+          </view>
+          <view class="sheet-sub" wx:if="{{fbSheet === '已开始'}}">依赖实际开始日期的复查任务将按实际开始日期重新推算窗口</view>
+        </view>
+        <view class="sheet-close" bindtap="closeFbSheet">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <view class="field" wx:if="{{fbSheet === '已开始'}}">
+          <view class="field-label">实际开始执行日期</view>
+          <picker mode="date" value="{{fbDate}}" bindchange="onFbDate">
+            <view class="input tnum">{{fbDate}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <view class="field-label">{{fbSheet === '需要解释' ? '您对哪项药或目标有疑问？' : fbSheet === '需要帮助' ? '请说明遇到的执行困难' : '补充说明（选填）'}}</view>
+          <textarea class="textarea" placeholder="{{fbSheet === '尚未开始' ? '如：旧药还没吃完，准备下周换新药' : '请输入说明'}}" value="{{fbNote}}" bindinput="onFbNote" />
+        </view>
+        <button class="btn btn-primary btn-block" bindtap="submitFbSheet">提交反馈</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 历史版本详情抽屉 -->
+  <view class="sheet-mask" wx:if="{{histModal}}" bindtap="closeHist">
+    <view class="sheet-box" catchtap="">
+      <view class="sheet-head">
+        <view>
+          <view class="sheet-title">历史计划 v{{histModal.version}}（已归档）</view>
+          <view class="sheet-sub tnum">{{histModal.publishedAt}} · {{histModal.publishedBy}}</view>
+        </view>
+        <view class="sheet-close" bindtap="closeHist">关闭</view>
+      </view>
+      <view class="sheet-body">
+        <view class="muted" style="margin-bottom:16rpx">{{histModal.reason}}</view>
+        <view class="field-label">当时用药（{{histModal.meds.length}}种）</view>
+        <view class="task" wx:for="{{histModal.meds}}" wx:key="name">
+          <view class="name">{{item.name}}（{{item.spec}}）</view>
+          <view class="meta">每次 {{item.dose}} · {{item.freq}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

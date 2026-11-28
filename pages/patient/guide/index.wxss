@@ -1,0 +1,101 @@
+.ok-card {
+  background: #ecfdf5;
+}
+
+.ok-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: #10b981;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.guide-hero {
+  border-radius: 32rpx;
+  padding: 32rpx;
+  color: #fff;
+  margin-bottom: 24rpx;
+}
+
+.guide-now {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+}
+
+.guide-today {
+  background: linear-gradient(135deg, #ea580c, #d97706);
+}
+
+.guide-review {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+}
+
+.guide-data {
+  background: linear-gradient(135deg, #475569, #334155);
+}
+
+.guide-lv {
+  font-size: 40rpx;
+  font-weight: 800;
+}
+
+.speak-pill {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 24rpx;
+}
+
+.guide-trigger {
+  margin-top: 12rpx;
+  font-size: 28rpx;
+  opacity: 0.96;
+}
+
+.guide-body {
+  background: #f8fafc;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  font-size: 30rpx;
+  line-height: 1.65;
+  color: #0f172a;
+}
+
+.pa-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.pa-btn {
+  width: calc(50% - 7rpx);
+  box-sizing: border-box;
+  border: 2rpx solid #cbd5e1;
+  border-radius: 20rpx;
+  padding: 20rpx 12rpx;
+  text-align: center;
+  font-size: 26rpx;
+  background: #fff;
+}
+
+.pa-btn.done {
+  border-color: #14b8a6;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.team-box {
+  margin-top: 24rpx;
+  background: #f8fafc;
+  border-radius: 20rpx;
+  padding: 20rpx;
+  font-size: 22rpx;
+  color: #64748b;
+  line-height: 1.6;
+}

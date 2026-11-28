@@ -1,0 +1,16 @@
+<view class="bar {{role}}">
+  <view
+    class="item {{current === item.key ? 'on' : ''}}"
+    wx:for="{{tabs}}"
+    wx:key="key"
+    data-key="{{item.key}}"
+    data-path="{{item.path}}"
+    bindtap="onTap"
+  >
+    <view class="icon-pill">
+      <image class="tab-ico" src="{{current === item.key ? item.iconOn : item.iconOff}}" mode="aspectFit" />
+      <view class="badge" wx:if="{{badgeKey === item.key && badge > 0}}">{{badge > 99 ? '99+' : badge}}</view>
+    </view>
+    <view class="label">{{item.text}}</view>
+  </view>
+</view>

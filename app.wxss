@@ -1,0 +1,1122 @@
+/* ==========================================================================
+   卒中防复发门诊 · 双端临床精密设计系统 (Inspired by Stripe + Cal.com Tokens)
+   Patient Track: Botanical Clinical Teal (#0F766E)
+   Doctor Track:  Deep Clinical Navy (#0D253D / #1D4ED8)
+   Surface Ladder: Floor #F4F7FA -> Card #FFFFFF -> Sub-surface #F7FAFC
+   ========================================================================== */
+
+page {
+  background: #f4f7fa;
+  color: #0d253d;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  line-height: 1.35;
+  font-size: inherit;
+  color: inherit;
+}
+
+button::after {
+  border: none;
+}
+
+button[disabled] {
+  opacity: 0.48 !important;
+}
+
+.ico {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ico-sm {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.ico-lg {
+  width: 44rpx;
+  height: 44rpx;
+  flex-shrink: 0;
+  display: block;
+}
+
+.tnum,
+.stat-n,
+.kpi-num,
+.lv-num,
+.level-n {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5rpx;
+}
+
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24rpx 24rpx 196rpx;
+}
+
+.page-sub {
+  padding-bottom: 64rpx;
+}
+
+/* ================= 适老大字模式 ================= */
+.elder {
+  font-size: 32rpx;
+}
+
+.elder .sec-title,
+.elder .task-title,
+.elder .name {
+  font-size: 36rpx;
+}
+
+.elder .muted,
+.elder .meta,
+.elder .top-strip-sub {
+  font-size: 28rpx;
+}
+
+.elder .big-btn {
+  min-height: 136rpx;
+  font-size: 34rpx;
+}
+
+.elder .btn-block {
+  min-height: 98rpx;
+  font-size: 34rpx;
+}
+
+/* ================= 表面阶梯：卡片容器 ================= */
+.card {
+  background: #ffffff;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 22rpx;
+  box-shadow: 0 4rpx 20rpx rgba(13, 37, 61, 0.04), 0 1rpx 3rpx rgba(13, 37, 61, 0.02);
+}
+
+/* ================= 双轨 Hero 看板（剔除 AI 紫渐变） ================= */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28rpx;
+  padding: 32rpx 30rpx;
+  color: #ffffff;
+  margin-bottom: 22rpx;
+  box-shadow: 0 12rpx 32rpx rgba(13, 37, 61, 0.12);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  right: -60rpx;
+  top: -60rpx;
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.theme-patient .hero,
+.hero-patient {
+  background: linear-gradient(140deg, #0b4f4a 0%, #0f766e 62%, #0e7490 100%);
+}
+
+.theme-doctor .hero,
+.hero-doctor,
+.hero-doc {
+  background: linear-gradient(140deg, #0d253d 0%, #15395a 60%, #1e4e79 100%);
+}
+
+.hero-kicker {
+  font-size: 23rpx;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.84);
+  letter-spacing: 0.4rpx;
+}
+
+.hero-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  letter-spacing: -0.6rpx;
+  line-height: 1.25;
+  margin-top: 6rpx;
+}
+
+.hero-sub {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.82);
+  margin-top: 10rpx;
+  line-height: 1.45;
+}
+
+/* Hero 内嵌玻璃指标格（患者端 stats & 医生端 kpi-row 统一体系） */
+.stats,
+.kpi-row {
+  display: flex;
+  gap: 14rpx;
+  margin-top: 24rpx;
+}
+
+.stat,
+.kpi-box {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1rpx solid rgba(255, 255, 255, 0.16);
+  border-radius: 18rpx;
+  padding: 18rpx 12rpx;
+  text-align: center;
+}
+
+.stat-n,
+.kpi-num {
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.stat-k,
+.kpi-lab {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 6rpx;
+}
+
+/* ================= 标题与排版锚点 ================= */
+.sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 18rpx;
+}
+
+.sec-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0d253d;
+  letter-spacing: -0.3rpx;
+  padding-left: 18rpx;
+}
+
+.sec-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6rpx;
+  height: 26rpx;
+  border-radius: 999rpx;
+  background: #0f766e;
+}
+
+.theme-doctor .sec-title::before {
+  background: #1d4ed8;
+}
+
+.body-text {
+  font-size: 27rpx;
+  color: #273951;
+  line-height: 1.55;
+}
+
+.link {
+  color: #0f766e;
+  font-size: 24rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.theme-doctor .link {
+  color: #1d4ed8;
+}
+
+.muted {
+  color: #5b6b82;
+  font-size: 25rpx;
+  line-height: 1.5;
+}
+
+.meta {
+  color: #64748d;
+  font-size: 22rpx;
+  line-height: 1.45;
+  margin-top: 6rpx;
+}
+
+.divider {
+  height: 1rpx;
+  background: #e3e8ee;
+  margin: 24rpx 0;
+}
+
+/* ================= Flex 布局原子 ================= */
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  font-size: 29rpx;
+  color: #0d253d;
+  line-height: 1.35;
+}
+
+/* ================= 网格系统 ================= */
+.grid-2 {
+  display: flex;
+  gap: 16rpx;
+}
+
+.grid-2 > view,
+.grid-2 > button {
+  flex: 1;
+  min-width: 0;
+}
+
+.grid-3 {
+  display: flex;
+  gap: 14rpx;
+}
+
+.grid-3 > view,
+.grid-3 > button {
+  flex: 1;
+  min-width: 0;
+}
+
+.grid-4 {
+  display: flex;
+  gap: 12rpx;
+}
+
+.grid-4 > view,
+.grid-4 > button {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ================= 常驻双急救/求助行动卡 ================= */
+.big-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 22rpx;
+}
+
+.big-btn {
+  flex: 1;
+  min-height: 112rpx;
+  border-radius: 22rpx;
+  padding: 18rpx 22rpx;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  font-weight: 700;
+  font-size: 29rpx;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.big-btn:active {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.big-danger {
+  background: #fff5f5;
+  border: 1rpx solid #fecaca;
+  color: #b91c1c;
+  box-shadow: 0 4rpx 14rpx rgba(185, 28, 28, 0.06);
+}
+
+.big-help {
+  background: #f0f7ff;
+  border: 1rpx solid #bfdbfe;
+  color: #1e40af;
+  box-shadow: 0 4rpx 14rpx rgba(30, 64, 175, 0.05);
+}
+
+.big-ico-wrap {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.big-danger .big-ico-wrap {
+  background: #fee2e2;
+}
+
+.big-help .big-ico-wrap {
+  background: #dbeafe;
+}
+
+.big-sub {
+  font-size: 21rpx;
+  font-weight: 500;
+  opacity: 0.78;
+  margin-top: 2rpx;
+}
+
+/* ================= 按钮体系 ================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  border-radius: 18rpx;
+  padding: 18rpx 28rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.btn:active,
+.pill-btn:active,
+.choice-item:active,
+.seg-item:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.btn-block {
+  display: flex;
+  width: 100%;
+  margin-top: 18rpx;
+  border-radius: 18rpx;
+  min-height: 88rpx;
+  font-size: 29rpx;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: #0f766e;
+  color: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(15, 118, 110, 0.2);
+}
+
+.theme-doctor .btn-primary,
+.btn-indigo,
+.btn-doc {
+  background: #0d253d;
+  color: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(13, 37, 61, 0.16);
+}
+
+.btn-soft {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1rpx solid #99f6e4;
+}
+
+.theme-doctor .btn-soft {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1rpx solid #bfdbfe;
+}
+
+.btn-amber {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1rpx solid #fde68a;
+}
+
+.btn-ghost {
+  background: #ffffff;
+  color: #273951;
+  border: 1rpx solid #cbd5e1;
+}
+
+.btn-line {
+  background: #ffffff;
+  color: #0f766e;
+  border: 1rpx solid #5eead4;
+}
+
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(220, 38, 38, 0.2);
+}
+
+/* ================= 徽标与语义标签 ================= */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  padding: 4rpx 16rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1rpx solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.chip-gray,
+.chip-slate {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.chip-blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.chip-green {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.chip-amber {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.chip-red {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.chip-violet {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
+.chip-teal {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-color: #99f6e4;
+}
+
+.chip-indigo {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+/* ================= 结构化内嵌条目（告别纯文字底边堆砌） ================= */
+.task {
+  background: #f8fafc;
+  border: 1rpx solid #e8eef5;
+  border-radius: 18rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 14rpx;
+}
+
+.task:last-child {
+  margin-bottom: 0;
+}
+
+.person {
+  display: flex;
+  gap: 18rpx;
+  align-items: center;
+  padding: 20rpx 4rpx;
+  border-bottom: 1rpx solid #edf2f7;
+}
+
+.person:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+
+.avatar {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  background: #e6f7f5;
+  border: 1rpx solid #99f6e4;
+  color: #0f766e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 30rpx;
+  flex-shrink: 0;
+}
+
+.avatar.on,
+.avatar-doctor {
+  background: #0d253d;
+  border-color: #0d253d;
+  color: #ffffff;
+}
+
+.avatar-patient.on {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+/* ================= Cal.com 胶囊内嵌分段控制器 ================= */
+.seg {
+  display: flex;
+  gap: 6rpx;
+  overflow-x: auto;
+  background: #e9eff5;
+  padding: 6rpx;
+  border-radius: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.seg::-webkit-scrollbar {
+  display: none;
+}
+
+.seg-item {
+  flex: 1;
+  min-width: fit-content;
+  text-align: center;
+  flex-shrink: 0;
+  padding: 12rpx 22rpx;
+  border-radius: 15rpx;
+  background: transparent;
+  color: #5b6b82;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+.seg-item.on {
+  background: #ffffff;
+  color: #0d253d;
+  font-weight: 700;
+  box-shadow: 0 2rpx 8rpx rgba(13, 37, 61, 0.08);
+}
+
+.theme-patient .seg-item.on {
+  color: #0f766e;
+}
+
+.theme-doctor .seg-item.on {
+  color: #0d253d;
+}
+
+/* ================= 表单与选择器 ================= */
+.field {
+  margin-bottom: 22rpx;
+}
+
+.field-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #3b4d63;
+  margin-bottom: 10rpx;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1rpx solid #cbd5e1;
+  border-radius: 16rpx;
+  padding: 18rpx 22rpx;
+  min-height: 82rpx;
+  color: #0d253d;
+  font-size: 27rpx;
+  display: flex;
+  align-items: center;
+}
+
+.textarea {
+  display: block;
+  min-height: 168rpx;
+  line-height: 1.5;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.choice-item {
+  padding: 14rpx 22rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  color: #334155;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+.choice-item.on {
+  background: #f0fdfa;
+  border-color: #14b8a6;
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.theme-doctor .choice-item.on {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+/* ================= 数据指标卡与趋势柱图 ================= */
+.lab-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.lab-card {
+  width: calc(50% - 7rpx);
+  box-sizing: border-box;
+  background: #f8fafc;
+  border: 1rpx solid #e8eef5;
+  border-radius: 18rpx;
+  padding: 18rpx 20rpx;
+}
+
+.grid-3 .lab-card,
+.grid-4 .lab-card {
+  width: auto;
+}
+
+.kv {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #edf2f7;
+  font-size: 26rpx;
+}
+
+.kv:last-of-type {
+  border-bottom: none;
+}
+
+.kv-k {
+  width: 148rpx;
+  color: #64748d;
+  flex-shrink: 0;
+}
+
+.kv-v {
+  flex: 1;
+  min-width: 0;
+  color: #0d253d;
+  font-weight: 500;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10rpx;
+  height: 210rpx;
+  padding: 20rpx 12rpx 8rpx;
+  background: #f8fafc;
+  border: 1rpx solid #edf2f7;
+  border-radius: 18rpx;
+  margin: 12rpx 0 8rpx;
+}
+
+.col {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3rpx;
+  height: 170rpx;
+}
+
+.bar {
+  width: 12rpx;
+  border-radius: 6rpx 6rpx 2rpx 2rpx;
+}
+
+.bar.sbp {
+  background: #0f766e;
+}
+
+.theme-doctor .bar.sbp {
+  background: #1d4ed8;
+}
+
+.bar.dbp {
+  background: #94a3b8;
+}
+
+.chart-lab {
+  display: flex;
+  gap: 10rpx;
+  padding: 0 8rpx;
+}
+
+.chart-lab text {
+  flex: 1;
+  text-align: center;
+  font-size: 19rpx;
+  color: #64748d;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================= 顶部常驻患者状态条 ================= */
+.top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  background: #ffffff;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 22rpx;
+  padding: 18rpx 22rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 10rpx rgba(13, 37, 61, 0.03);
+}
+
+.top-strip-sub {
+  font-size: 22rpx;
+  color: #64748d;
+  margin-top: 4rpx;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  background: #f1f5f9;
+  border: 1rpx solid #e2e8f0;
+  color: #273951;
+  flex-shrink: 0;
+}
+
+.pill-btn.active {
+  background: #e6f7f5;
+  border-color: #5eead4;
+  color: #0f766e;
+}
+
+.theme-doctor .pill-btn.active {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+/* ================= 进度条 ================= */
+.prog-track {
+  height: 12rpx;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999rpx;
+  overflow: hidden;
+  margin-top: 16rpx;
+}
+
+.prog-fill {
+  height: 100%;
+  background: #ffffff;
+  border-radius: 999rpx;
+}
+
+.prog-track-light {
+  height: 12rpx;
+  background: #e2e8f0;
+  border-radius: 999rpx;
+  overflow: hidden;
+  margin-top: 10rpx;
+}
+
+.prog-fill-indigo {
+  height: 100%;
+  background: #1d4ed8;
+  border-radius: 999rpx;
+}
+
+/* ================= 提示与急症横幅 ================= */
+.alert-banner {
+  background: #fef2f2;
+  border: 1rpx solid #fca5a5;
+  border-left: 8rpx solid #dc2626;
+  color: #991b1b;
+  border-radius: 20rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 22rpx;
+  box-shadow: 0 6rpx 18rpx rgba(220, 38, 38, 0.08);
+}
+
+.alert-banner-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #991b1b;
+}
+
+.alert-banner-sub {
+  font-size: 25rpx;
+  line-height: 1.55;
+  color: #b91c1c;
+  margin-top: 8rpx;
+}
+
+.warn-banner {
+  background: #fef2f2;
+  border: 1rpx solid #fecaca;
+  border-left: 6rpx solid #dc2626;
+  color: #991b1b;
+  border-radius: 18rpx;
+  padding: 18rpx 22rpx;
+  font-size: 25rpx;
+  line-height: 1.5;
+  margin-bottom: 20rpx;
+}
+
+.tip-banner {
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+  border-left: 6rpx solid #f59e0b;
+  color: #92400e;
+  border-radius: 18rpx;
+  padding: 18rpx 22rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  margin-bottom: 20rpx;
+}
+
+.info-banner {
+  background: #f0fdfa;
+  border: 1rpx solid #99f6e4;
+  border-left: 6rpx solid #0f766e;
+  color: #115e59;
+  border-radius: 18rpx;
+  padding: 18rpx 22rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  margin-bottom: 20rpx;
+}
+
+.theme-doctor .info-banner {
+  background: #f0f7ff;
+  border-color: #bfdbfe;
+  border-left-color: #1d4ed8;
+  color: #1e3a8a;
+}
+
+/* ================= D90 转移矩阵表格（锁定列宽与居中对齐） ================= */
+.matrix-scroll {
+  overflow-x: auto;
+  margin-top: 12rpx;
+  background: #f8fafc;
+  border: 1rpx solid #e3e8ee;
+  border-radius: 16rpx;
+  padding: 12rpx;
+}
+
+.matrix-table {
+  min-width: 560rpx;
+}
+
+.matrix-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+
+.matrix-row:last-child {
+  margin-bottom: 0;
+}
+
+.matrix-cell {
+  flex: 1;
+  text-align: center;
+  padding: 10rpx 0;
+  font-size: 22rpx;
+  font-variant-numeric: tabular-nums;
+  border-radius: 10rpx;
+  margin: 0 3rpx;
+  color: #94a3b8;
+  background: #ffffff;
+}
+
+.matrix-cell.head,
+.matrix-head {
+  background: #eef2f6;
+  color: #273951;
+  font-weight: 700;
+}
+
+.matrix-cell.hit,
+.matrix-cell.hi {
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 700;
+}
+
+/* ================= 底部抽屉面板 ================= */
+.sheet-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(13, 37, 61, 0.52);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-box {
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -12rpx 40rpx rgba(13, 37, 61, 0.16);
+}
+
+.sheet-head {
+  padding: 28rpx 32rpx 22rpx;
+  border-bottom: 1rpx solid #e3e8ee;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0d253d;
+}
+
+.sheet-sub {
+  font-size: 23rpx;
+  color: #64748d;
+  margin-top: 6rpx;
+  line-height: 1.4;
+}
+
+.sheet-close {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 24rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.sheet-body {
+  padding: 26rpx 32rpx 56rpx;
+  overflow-y: auto;
+  max-height: 68vh;
+  box-sizing: border-box;
+}
+
+/* ================= 空状态与加载态 ================= */
+.empty {
+  text-align: center;
+  color: #64748d;
+  font-size: 25rpx;
+  padding: 40rpx 24rpx;
+  background: #f8fafc;
+  border: 1rpx dashed #cbd5e1;
+  border-radius: 18rpx;
+}
+
+.loading {
+  text-align: center;
+  color: #64748d;
+  padding: 96rpx 0;
+  font-size: 26rpx;
+}
+
+/* ================= AI 聊天气泡通用兜底 ================= */
+.bubble-wrap {
+  display: flex;
+  margin-bottom: 18rpx;
+}
+
+.bubble-wrap.me {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 20rpx 24rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  border: 1rpx solid #e3e8ee;
+  box-shadow: 0 2rpx 8rpx rgba(13, 37, 61, 0.03);
+}
+
+.bubble-wrap.me .bubble {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.summary-line {
+  display: flex;
+  gap: 12rpx;
+  font-size: 24rpx;
+  padding: 8rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.summary-line:last-child {
+  border-bottom: none;
+}
+
+.tl-item {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.tl-item:last-child {
+  border-bottom: none;
+}

@@ -1,0 +1,274 @@
+<view class="page theme-patient {{data && data.top && data.top.elder ? 'elder' : ''}}">
+  <block wx:if="{{data}}">
+    <view class="hero hero-patient">
+      <view class="between">
+        <view>
+          <view class="hero-kicker">当前登录（{{data.top.sessionRole === '照护者' ? '照护者' : '患者本人'}}）</view>
+          <view class="hero-title">{{data.top.sessionUser}}</view>
+        </view>
+        <view class="pill-btn" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.28);color:#fff" data-s="identity" bindtap="openSheet">
+          切换演示身份 ▾
+        </view>
+      </view>
+      <view class="hero-sub tnum" wx:if="{{data.patient}}">
+        当前患者：{{data.patient.name}}（{{data.patient.code}} · {{data.patient.status}}）
+      </view>
+      <view class="hero-sub" wx:else>当前账号暂无绑定患者，可扫码建档或申请加入照护</view>
+    </view>
+
+    <!-- 1. 管理患者档案切换 -->
+    <view class="card">
+      <view class="sec">
+        <view class="sec-title">管理的患者档案（{{data.top.managedPatients.length}}）</view>
+        <view class="link" bindtap="goEnroll">+ 扫码建档</view>
+      </view>
+      <view wx:if="{{!data.top.managedPatients.length}}" class="empty">尚无关联患者档案</view>
+      <view
+        class="person"
+        wx:for="{{data.top.managedPatients}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="switchPatient"
+      >
+        <view class="avatar {{item.active ? 'avatar-patient on' : ''}}">{{item.name[0]}}</view>
+        <view class="grow">
+          <view class="name">{{item.name}} <text class="chip {{item.active ? 'chip-teal' : ''}}">{{item.active ? '当前对象' : '切换'}}</text></view>
+          <view class="meta tnum">{{item.code}} · {{item.status}} · 我是 {{item.answerer}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2. 照护关系管理 -->
+    <view class="card" wx:if="{{data.patient}}">
+      <view class="sec">
+        <view class="sec-title">{{data.patient.name}} 的照护关系</view>
+        <view class="link" data-s="invite" bindtap="openSheet">+ 邀请照护者</view>
+      </view>
+      <view class="meta" style="margin-bottom:12rpx">照护者确认后方可查看、代填和接收提醒；每条代填自动记录实际回答者。</view>
+      <view wx:if="{{!data.patient.caregivers.length}}" class="empty">暂未绑定照护者（由患者本人使用）</view>
+      <view class="person" wx:for="{{data.patient.caregivers}}" wx:key="id">
+        <view class="grow">
+          <view class="name">
+            {{item.name}}（{{item.relation}}）
+            <text class="chip {{item.status === '有效' ? 'chip-green' : item.status === '已解除' ? 'chip-gray' : 'chip-amber'}}">{{item.status}}</text>
+          </view>
+          <view class="meta">授权范围：{{item.permsText || item.perms}}</view>
+        </view>
+        <view class="row" style="gap:10rpx">
+          <view wx:if="{{item.status === '待确认' || item.status === '邀请中' || item.status === '申请加入'}}" class="pill-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d" data-cgid="{{item.id}}" bindtap="approveCg">确认</view>
+          <view wx:if="{{item.status !== '已解除'}}" class="pill-btn" style="background:#fee2e2;border-color:#fecaca;color:#b91c1c" data-cgid="{{item.id}}" data-name="{{item.name}}" bindtap="removeCg">解除</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3. 负责团队与工作时段（sss.md 明确要求） -->
+    <view class="card" wx:if="{{data.patient && data.patient.team}}">
+      <view class="sec">
+        <view class="sec-title">负责团队与联系路径</view>
+        <view class="link" bindtap="goPlan">查看个人计划 ›</view>
+      </view>
+      <view class="kv"><view class="kv-k">临床医生</view><view class="kv-v">{{data.patient.team.doctor}}</view></view>
+      <view class="kv"><view class="kv-k">负责学生</view><view class="kv-v">{{data.patient.team.student}}</view></view>
+      <view class="kv"><view class="kv-k">备用联系人</view><view class="kv-v">{{data.patient.team.backup}}</view></view>
+      <view class="kv"><view class="kv-k">工作时段</view><view class="kv-v">{{data.patient.team.workHours}}</view></view>
+      <view class="kv"><view class="kv-k">备用路径</view><view class="kv-v">{{data.patient.team.backupPath}}</view></view>
+      <button class="btn btn-soft btn-block" data-t="请团队联系" bindtap="goHelp">请团队联系我</button>
+    </view>
+
+    <!-- 4. 消息设置（接收人、频次、免打扰时段） -->
+    <view class="card" wx:if="{{data.patient}}">
+      <view class="sec">
+        <view class="sec-title">消息与提醒设置</view>
+        <view class="link" bindtap="goNotices">通知中心 ({{data.top.unreadCount}}) ›</view>
+      </view>
+      <view class="person" bindtap="toggleNotify">
+        <view class="grow">
+          <view class="name">接收常规随访与复查提醒</view>
+          <view class="meta">未开通或发送失败时保留站内任务并转学生联系</view>
+        </view>
+        <switch checked="{{data.patient.notify.enabled}}" color="#0f766e" />
+      </view>
+
+      <view class="field" style="margin-top:16rpx">
+        <view class="field-label">提醒接收人（可多选）</view>
+        <view class="choice">
+          <view
+            class="choice-item {{data.patient.notify.receivers.indexOf(item) >= 0 ? 'on' : ''}}"
+            wx:for="{{receiverOpts}}"
+            wx:key="*this"
+            data-v="{{item}}"
+            bindtap="toggleReceiver"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
+
+      <picker range="{{freqs}}" bindchange="onFreqChange">
+        <view class="person">
+          <view class="grow">
+            <view class="name">常规提醒频次</view>
+            <view class="meta">{{data.patient.notify.freq}}</view>
+          </view>
+          <view class="link">修改 ›</view>
+        </view>
+      </picker>
+
+      <picker range="{{dnds}}" bindchange="onDndChange">
+        <view class="person">
+          <view class="grow">
+            <view class="name">免打扰时段</view>
+            <view class="meta">{{data.patient.notify.dnd}}（急症行动提示不受免打扰限制）</view>
+          </view>
+          <view class="link">修改 ›</view>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 5. 使用帮助与状态申请 -->
+    <view class="card">
+      <view class="sec-title" style="margin-bottom:14rpx">使用帮助与辅助功能</view>
+      <view class="grid-3">
+        <view class="lab-card" style="text-align:center;width:auto" bindtap="toggleElder">
+          <view class="name" style="font-size:26rpx;color:{{data.top.elder ? '#0f766e' : '#0d253d'}}">大字模式</view>
+          <view class="meta">{{data.top.elder ? '已开启' : '点击开启'}}</view>
+        </view>
+        <view class="lab-card" style="text-align:center;width:auto" bindtap="toggleVoice">
+          <view class="name" style="font-size:26rpx;color:{{data.top.voice ? '#0f766e' : '#0d253d'}}">语音播报</view>
+          <view class="meta">{{data.top.voice ? '已开启' : '已关闭'}}</view>
+        </view>
+        <view class="lab-card" style="text-align:center;width:auto" bindtap="goTeaching">
+          <view class="name" style="font-size:26rpx">使用教学</view>
+          <view class="meta">示范提交</view>
+        </view>
+        <view class="lab-card" style="text-align:center;width:auto" data-t="请人代填" bindtap="goHelp">
+          <view class="name" style="font-size:26rpx">请人代填</view>
+          <view class="meta">家属/团队</view>
+        </view>
+        <view class="lab-card" style="text-align:center;width:auto" data-t="请团队联系" bindtap="goHelp">
+          <view class="name" style="font-size:26rpx">联系团队</view>
+          <view class="meta">预约回电</view>
+        </view>
+        <view class="lab-card" style="text-align:center;width:auto" data-t="不会操作" bindtap="goHelp">
+          <view class="name" style="font-size:26rpx">其他求助</view>
+          <view class="meta">操作协助</view>
+        </view>
+      </view>
+
+      <block wx:if="{{data.patient}}">
+        <view class="divider"></view>
+        <view class="grid-2">
+          <button class="btn btn-ghost btn-block" style="margin-top:0" data-s="status" data-req="申请暂停" bindtap="openSheet">申请暂停管理</button>
+          <button
+            class="btn btn-ghost btn-block"
+            style="margin-top:0;color:#b91c1c"
+            data-s="status"
+            data-req="{{data.top.sessionRole === '照护者' ? '退出照护或更换照护者' : '退出管理'}}"
+            bindtap="openSheet"
+          >
+            {{data.top.sessionRole === '照护者' ? '退出/更换照护者' : '申请退出管理'}}
+          </button>
+        </view>
+
+        <view wx:if="{{data.patient.requests && data.patient.requests.length}}" style="margin-top:16rpx">
+          <view class="field-label">申请记录与后续安排</view>
+          <view class="meta tnum" wx:for="{{data.patient.requests}}" wx:key="index">
+            • {{item.date}} {{item.kind}}（{{item.reason}}） · <text style="font-weight:700">{{item.status}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <view class="card">
+      <view class="grid-2">
+        <button class="btn btn-ghost btn-block" style="margin-top:0" bindtap="resetDemo">重置演示数据</button>
+        <button class="btn btn-danger btn-block" style="margin-top:0" bindtap="logout">退出登录</button>
+      </view>
+    </view>
+  </block>
+
+  <view class="sheet-mask" wx:if="{{sheet}}" bindtap="closeSheet">
+    <view class="sheet-box" catchtap="">
+      <block wx:if="{{sheet === 'identity'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">快速切换患者/家属演示身份</view>
+            <view class="sheet-sub">验证一人多患者、照护代填、待确认与首次扫码各场景</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view
+            class="person"
+            wx:for="{{data.users}}"
+            wx:key="user"
+            data-user="{{item.user}}"
+            bindtap="switchIdentity"
+          >
+            <view class="grow">
+              <view class="name">{{item.user}}（{{item.role}}）<text class="chip chip-teal" wx:if="{{item.user === data.top.sessionUser}}">当前</text></view>
+              <view class="meta">{{item.desc}}</view>
+            </view>
+            <view class="link">切换 ›</view>
+          </view>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'invite'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">邀请家属 / 照护者协助</view>
+            <view class="sheet-sub">明确照护关系、代填范围和提醒接收权限</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="field">
+            <view class="field-label">被邀请人姓名</view>
+            <input class="input" placeholder="请输入家属姓名" value="{{cgName}}" data-k="cgName" bindinput="onField" />
+          </view>
+          <view class="field">
+            <view class="field-label">与患者关系</view>
+            <picker range="{{rels}}" value="{{relIdx}}" bindchange="onRelChange">
+              <view class="input">{{rels[relIdx]}}</view>
+            </picker>
+          </view>
+          <view class="field">
+            <view class="field-label">授权范围（可多选）</view>
+            <view class="choice">
+              <view class="choice-item {{cgPerms.indexOf(item) >= 0 ? 'on' : ''}}" wx:for="{{permOpts}}" wx:key="*this" data-v="{{item}}" bindtap="toggleCgPerm">
+                {{item}}
+              </view>
+            </view>
+          </view>
+          <button class="btn btn-primary btn-block" bindtap="submitInvite">发送邀请</button>
+        </view>
+      </block>
+
+      <block wx:elif="{{sheet === 'status'}}">
+        <view class="sheet-head">
+          <view>
+            <view class="sheet-title">{{reqKind}}</view>
+            <view class="sheet-sub">提交后由负责团队联系核实并安排后续随访</view>
+          </view>
+          <view class="sheet-close" bindtap="closeSheet">关闭</view>
+        </view>
+        <view class="sheet-body">
+          <view class="field" wx:if="{{reqKind === '申请暂停'}}">
+            <view class="field-label">预计恢复管理日期（选填）</view>
+            <picker mode="date" value="{{reqUntil}}" data-k="reqUntil" bindchange="onField">
+              <view class="input tnum">{{reqUntil || '点击选择预计恢复日期'}}</view>
+            </picker>
+          </view>
+          <view class="field">
+            <view class="field-label">请简要说明原因</view>
+            <textarea class="textarea" placeholder="如：近期住院或更换主要照护家属" value="{{reqReason}}" data-k="reqReason" bindinput="onField" />
+          </view>
+          <button class="btn btn-primary btn-block" bindtap="submitStatusReq">提交申请</button>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <tabbar role="patient" current="mine" />
+</view>

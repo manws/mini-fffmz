@@ -1,0 +1,7 @@
+.tl-item {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+.tl-item:last-child {
+  border-bottom: none;
+}

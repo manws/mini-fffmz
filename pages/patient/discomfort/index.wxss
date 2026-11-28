@@ -1,0 +1,6 @@
+.choice-item.danger-on {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 700;
+}

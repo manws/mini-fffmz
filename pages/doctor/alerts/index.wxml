@@ -1,0 +1,54 @@
+<view class="page theme-doctor">
+  <block wx:if="{{data}}">
+    <doc-header staff="{{data.staff}}" staffRole="{{data.staffRole}}" staffList="{{data.staffList}}" subtitle="异常预警处置队列" bind:changed="load" />
+
+    <view class="card">
+      <view class="sec">
+        <view class="sec-title">按预警等级筛选（未闭环计数）</view>
+        <view wx:if="{{level}}" class="link" bindtap="clearLevel">清除筛选 ({{level}}) ×</view>
+      </view>
+      <view class="grid-4">
+        <view
+          class="lv-card {{level === item.level ? 'on' : ''}}"
+          style="{{index === 0 ? 'background:#fef2f2;color:#b91c1c' : index === 1 ? 'background:#fffbeb;color:#b45309' : index === 2 ? 'background:#eff6ff;color:#1d4ed8' : 'background:#f1f5f9;color:#475569'}}"
+          wx:for="{{data.counts}}"
+          wx:key="level"
+          data-lv="{{item.level}}"
+          bindtap="pickLevel"
+        >
+          <view class="lv-n">{{item.count}}</view>
+          <view class="lv-t">{{item.level}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="seg">
+      <view class="seg-item {{statusTab === item ? 'on' : ''}}" wx:for="{{statusTabs}}" wx:key="*this" data-v="{{item}}" bindtap="pickStatusTab">
+        {{item}}
+      </view>
+    </view>
+
+    <view wx:if="{{!data.list.length}}" class="card empty">当前条件下无异常预警</view>
+
+    <view class="card" wx:for="{{data.list}}" wx:key="id" data-id="{{item.id}}" bindtap="openAlert">
+      <view class="between">
+        <view class="row" style="gap:10rpx">
+          <text class="chip {{item.level === '立即就医' ? 'chip-red' : item.level === '当日评估' ? 'chip-amber' : item.level === '常规医学复核' ? 'chip-blue' : 'chip-gray'}}">{{item.level}}</text>
+          <text class="chip chip-violet" wx:if="{{item.event}}">疑似事件</text>
+          <text class="name">{{item.patientName}}</text>
+        </view>
+        <text class="chip {{item.stChip}}">{{item.status}}</text>
+      </view>
+
+      <view class="body-text" style="font-weight:700;margin-top:10rpx">{{item.trigger}}</view>
+      <view class="muted" style="margin-top:4rpx">来源：{{item.source}} · 处置期限：{{item.deadline}}</view>
+
+      <view class="between" style="margin-top:12rpx;padding-top:10rpx;border-top:1rpx solid #f1f5f9">
+        <text class="meta">{{item.occurredAt}} · 责任人：{{item.owner}}</text>
+        <text class="link">进入闭环处置 ›</text>
+      </view>
+    </view>
+  </block>
+
+  <tabbar role="doctor" current="alerts" />
+</view>
